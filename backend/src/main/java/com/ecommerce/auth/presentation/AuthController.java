@@ -11,13 +11,16 @@ import com.ecommerce.auth.application.usecase.RegisterUserUseCase;
 import com.ecommerce.auth.application.usecase.RegisterUserUseCase.RegisterCommand;
 import com.ecommerce.auth.application.usecase.RequestPasswordResetUseCase;
 import com.ecommerce.auth.application.usecase.RequestPasswordResetUseCase.RequestPasswordResetCommand;
+import com.ecommerce.auth.domain.exception.TokenExpiredException;
 import com.ecommerce.auth.presentation.dto.PasswordResetConsumeDto;
 import com.ecommerce.auth.presentation.dto.PasswordResetRequestDto;
 import com.ecommerce.auth.presentation.dto.RegisterRequest;
 import com.ecommerce.auth.presentation.dto.LoginRequest;
 import com.ecommerce.auth.presentation.dto.TokenResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
@@ -52,6 +55,12 @@ import java.time.Duration;
  * in the JSON response body. It is set as an {@code HttpOnly; Secure; SameSite=Strict}
  * cookie scoped to {@code /api/v1/auth}. The {@code /refresh} and {@code /logout}
  * endpoints read the token from that cookie, not from the request body.
+ *
+ * <p>{@code /refresh} and {@code /logout} additionally validate the {@code Origin} request
+ * header against the configured frontend origin (security §2.5, second layer after
+ * SameSite=Strict — guards SameSite-bypass edge cases such as legacy WebKit bugs or a
+ * misconfigured intermediary stripping the attribute). A missing or mismatched {@code Origin}
+ * is rejected with 401 before either use case runs.
  */
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -70,19 +79,22 @@ public class AuthController {
     private final LogoutUseCase logoutUseCase;
     private final RequestPasswordResetUseCase requestPasswordResetUseCase;
     private final ConsumePasswordResetUseCase consumePasswordResetUseCase;
+    private final String frontendOrigin;
 
     public AuthController(RegisterUserUseCase registerUserUseCase,
                           LoginUseCase loginUseCase,
                           RefreshTokenUseCase refreshTokenUseCase,
                           LogoutUseCase logoutUseCase,
                           RequestPasswordResetUseCase requestPasswordResetUseCase,
-                          ConsumePasswordResetUseCase consumePasswordResetUseCase) {
+                          ConsumePasswordResetUseCase consumePasswordResetUseCase,
+                          @Value("${app.security.frontend-origin}") String frontendOrigin) {
         this.registerUserUseCase = registerUserUseCase;
         this.loginUseCase = loginUseCase;
         this.refreshTokenUseCase = refreshTokenUseCase;
         this.logoutUseCase = logoutUseCase;
         this.requestPasswordResetUseCase = requestPasswordResetUseCase;
         this.consumePasswordResetUseCase = consumePasswordResetUseCase;
+        this.frontendOrigin = frontendOrigin;
     }
 
     /**
@@ -122,12 +134,23 @@ public class AuthController {
      * <p>The refresh token is read from the {@code refreshToken} cookie.
      * The new refresh token is set as a new cookie. Only the access token is in the body.
      *
+     * <p>When the cookie is entirely absent (every guest visitor, or any cleared-cookie
+     * browser — not an edge case), this routes directly to {@link TokenExpiredException} —
+     * the same exception {@link RefreshTokenUseCase} itself throws for "token not found" —
+     * instead of calling the use case with {@code null} and hitting the catch-all 500 handler
+     * via {@code TokenHasher.sha256Hex(null)}.
+     *
      * @return 200 OK with new access token in body; new refresh token in Set-Cookie header
      */
     @PostMapping("/refresh")
     public ResponseEntity<TokenResponse> refresh(
             @CookieValue(name = REFRESH_TOKEN_COOKIE, required = false) String refreshToken,
+            HttpServletRequest request,
             HttpServletResponse response) {
+        validateOrigin(request);
+        if (refreshToken == null) {
+            throw new TokenExpiredException("Refresh token cookie is not present");
+        }
         LoginResult result = refreshTokenUseCase.execute(refreshToken);
         setRefreshTokenCookie(response, result.refreshToken());
         return ResponseEntity.ok(new TokenResponse(result.accessToken()));
@@ -139,13 +162,24 @@ public class AuthController {
      * <p>The refresh token is read from the {@code refreshToken} cookie.
      * On success the cookie is immediately cleared (maxAge=0).
      *
+     * <p>When the cookie is entirely absent, this short-circuits to the same idempotent
+     * no-op the use case would itself perform (see {@link LogoutUseCase#execute}'s "token
+     * not found → no-op" branch) without calling the use case — avoiding
+     * {@code TokenHasher.sha256Hex(null)}, which throws.
+     *
      * @return 204 No Content
      */
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void logout(
             @CookieValue(name = REFRESH_TOKEN_COOKIE, required = false) String refreshToken,
+            HttpServletRequest request,
             HttpServletResponse response) {
+        validateOrigin(request);
+        if (refreshToken == null) {
+            clearRefreshTokenCookie(response);
+            return;
+        }
         logoutUseCase.execute(refreshToken);
         clearRefreshTokenCookie(response);
     }
@@ -174,6 +208,25 @@ public class AuthController {
     public void consumePasswordReset(@RequestBody @Valid PasswordResetConsumeDto request) {
         consumePasswordResetUseCase.execute(
                 new ConsumePasswordResetCommand(request.token(), request.newPassword()));
+    }
+
+    // -------------------------------------------------------------------------
+    // Origin validation (security §2.5, second layer after SameSite=Strict)
+    // -------------------------------------------------------------------------
+
+    /**
+     * Rejects the request unless {@code Origin} exactly matches the configured frontend
+     * origin. Reuses {@link TokenExpiredException} rather than introducing a new exception
+     * type: from the client's perspective a rejected Origin and an invalid/missing token are
+     * the same actionable outcome — 401, re-authenticate via {@code /login} — and both are
+     * already routed through {@link com.ecommerce.common.web.ApiExceptionHandler}'s
+     * {@code TokenException} handler to the {@code token-expired} Problem Detail.
+     */
+    private void validateOrigin(HttpServletRequest request) {
+        String origin = request.getHeader(HttpHeaders.ORIGIN);
+        if (origin == null || !origin.equals(frontendOrigin)) {
+            throw new TokenExpiredException("Origin header missing or not the configured frontend origin");
+        }
     }
 
     // -------------------------------------------------------------------------

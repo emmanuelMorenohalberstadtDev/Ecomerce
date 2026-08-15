@@ -31,8 +31,10 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
  * The security-architecture specifies ≥10; 12 is the chosen operating point.
  *
  * <p>Note: §2.5 requires Origin-header validation on refresh/logout endpoints as a
- * second layer after SameSite=Strict. In v1 this is implemented in the controller
- * via an {@code Origin} header check. It is NOT a CSRF token — CSRF tokens are
+ * second layer after SameSite=Strict. This is implemented in
+ * {@link com.ecommerce.auth.presentation.AuthController#refresh} /
+ * {@code #logout} via an {@code Origin} header check against
+ * {@code app.security.frontend-origin}. It is NOT a CSRF token — CSRF tokens are
  * session-based; here we validate Origin to confirm the request came from the
  * known SPA origin. TODO: extract to a dedicated filter in a follow-up.
  */

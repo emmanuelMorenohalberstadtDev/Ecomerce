@@ -1,0 +1,327 @@
+openapi: 3.0.3
+info:
+  title: Ecommerce API — auth context
+  version: "1.0"
+  description: >
+    Hand-authored OpenAPI contract for the auth bounded context (register, login, token
+    refresh/rotation, logout, password reset). Same no-generation-tooling caveat as
+    catalog-openapi.yaml/checkout-openapi.yaml: no springdoc-openapi in this repository yet,
+    maintained by hand until that changes.
+
+
+    This file documents `AuthController` as already implemented and tested on main — it is
+    retroactive documentation, not new design. Every endpoint here is public at the route
+    level (security-architecture §3.4, "Auth endpoints" row: GUEST/CUSTOMER/ADMIN all ✓); no
+    endpoint in this file requires a bearer token. `refresh` and `logout` are instead
+    cookie-authenticated (security §2.5).
+
+
+    **Refresh token delivery.** The raw refresh token is never present in any JSON response
+    or request body. `login` and `refresh` set it as a `Set-Cookie: refreshToken=...; HttpOnly;
+    Secure; SameSite=Strict; Path=/api/v1/auth` header (14-day max-age, matching the DB-side
+    family TTL — security §2.3). `refresh` and `logout` read it back via that same cookie.
+
+
+    **Access token.** JWT, 10-minute TTL (security §2.3, §6b; `jwt.access-token-expiry-minutes`
+    default 10). Intended to be held in SPA memory only, never `localStorage`/`sessionStorage`.
+
+
+    **Anti-enumeration (security §2.1, §2.2, §2.6).** `register` always returns 201 whether or
+    not the email is already taken; `login` returns one generic 401 body for wrong-password,
+    unknown-email, and locked-account alike; `password-reset/request` always returns 202.
+    None of these endpoints ever return 409 for auth-account conflicts.
+
+
+    **Origin validation on cookie-authenticated endpoints (security §2.5).** `refresh` and
+    `logout` validate the `Origin` request header against the configured frontend origin as a
+    second layer after `SameSite=Strict` (guards SameSite-bypass edge cases such as legacy
+    WebKit bugs or a misconfigured intermediary stripping the attribute). A missing or
+    mismatched `Origin` is rejected with 401 before either use case runs — this applies even to
+    `logout`, which is otherwise idempotent/lenient about a missing token.
+
+
+    **Fixed since the previous revision of this file** (three bugs found while writing this
+    contract from the code, triaged by security-engineer, fixed by backend-lead):
+    1. `LoginRequest.email` now carries `@Email` in addition to `@NotBlank`, matching
+       `RegisterRequest`/`PasswordResetRequestDto`. A malformed email on `POST /login` is now
+       rejected with 400 `validation-error` at the DTO boundary and never reaches the domain
+       `Email` value object.
+    2. `POST /refresh` and `POST /logout` no longer pass a `null` cookie value into the use
+       case layer. A request with **no `refreshToken` cookie at all** now gets the same
+       documented 401 (`refresh`) / 204 no-op (`logout`) as a present-but-invalid cookie,
+       instead of a 500.
+    3. The Origin check described above is now actually implemented in `AuthController`, not
+       just documented.
+servers:
+  - url: /api/v1
+
+tags:
+  - name: auth
+
+paths:
+  /auth/register:
+    post:
+      tags: [auth]
+      summary: Register a new user account
+      description: >
+        Anti-enumeration (security §2.1): always returns 201, whether or not the email is
+        already registered. The duplicate-email branch is a silent no-op server-side — no
+        account is created a second time, and the caller cannot distinguish "created" from
+        "already existed" from the response. There is no 409 for this endpoint.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RegisterRequest" }
+      responses:
+        "201":
+          description: >
+            Created (or the email was already registered — same response either way; see
+            anti-enumeration note above). Empty body.
+        "400": { $ref: "#/components/responses/ValidationError" }
+
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: Authenticate with email and password
+      description: >
+        On success, the access token is returned in the JSON body and a new refresh token is
+        set as an httpOnly cookie (see the top-level description). On failure, one generic
+        401 body is returned for wrong password, unknown email, and a locked account alike
+        (security §2.2, §2.6) — constant-time BCrypt comparison runs even for unknown emails
+        so timing cannot be used to enumerate accounts.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
+      responses:
+        "200":
+          description: Authenticated. Access token in body; refresh token via Set-Cookie.
+          headers:
+            Set-Cookie:
+              description: >
+                `refreshToken=<opaque>; HttpOnly; Secure; SameSite=Strict;
+                Path=/api/v1/auth; Max-Age=1209600` (14 days).
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TokenResponse" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/InvalidCredentials" }
+
+  /auth/refresh:
+    post:
+      tags: [auth]
+      summary: Rotate the refresh token and issue a new access token
+      description: >
+        Cookie-authenticated — no request body and no bearer token. Requires an `Origin`
+        header matching the configured frontend origin (security §2.5); missing/mismatched
+        Origin → 401 before the token is even looked up. The `refreshToken` cookie set by
+        `login`/a previous `refresh` is read server-side, validated, and marked used; a new
+        refresh token is issued in the same token family and set via Set-Cookie (rotation,
+        security §2.3). Presenting an already-rotated (reused) token revokes the entire family
+        server-side — this is the theft-detection signal — and the caller must log in again.
+        A request with no `refreshToken` cookie at all also gets 401 (e.g. a guest visitor's
+        session-restore probe on app load) — it is not distinguished from an expired/reused
+        token in the response body.
+      responses:
+        "200":
+          description: Rotated. New access token in body; new refresh token via Set-Cookie.
+          headers:
+            Set-Cookie:
+              description: >
+                `refreshToken=<opaque>; HttpOnly; Secure; SameSite=Strict;
+                Path=/api/v1/auth; Max-Age=1209600`, replacing the previous cookie value.
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TokenResponse" }
+        "401":
+          description: >
+            `Origin` header missing or not the configured frontend origin, OR refresh token
+            missing/not found/expired/already used (reuse detection — the entire token family
+            is revoked before this response is returned). The client must re-authenticate via
+            `/auth/login`.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetail" }
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Revoke the current refresh token family (server-side logout)
+      description: >
+        Cookie-authenticated — no request body and no bearer token. Requires an `Origin`
+        header matching the configured frontend origin (security §2.5); missing/mismatched
+        Origin → 401, even though logout is otherwise lenient. Revokes the entire token family
+        associated with the presented `refreshToken` cookie and clears the cookie (Max-Age=0)
+        regardless of outcome. Idempotent: if the token is already expired/revoked, not found,
+        or the cookie is absent entirely, this is a no-op that still returns 204 — logout
+        never errors on a stale or already-cleared session.
+      responses:
+        "204":
+          description: Logged out (or already logged out — idempotent). Refresh cookie cleared.
+          headers:
+            Set-Cookie:
+              description: >
+                `refreshToken=; HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth;
+                Max-Age=0` — clears the cookie.
+              schema: { type: string }
+        "401":
+          description: `Origin` header missing or not the configured frontend origin.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetail" }
+
+  /auth/password-reset/request:
+    post:
+      tags: [auth]
+      summary: Request a password reset email
+      description: >
+        Anti-enumeration (security §2.6): always returns 202 with an empty body, whether or
+        not the email is registered. In v1 "sending the email" is a log line only (no mailer
+        wired up yet) — this is a pre-existing v1 scope limitation, not part of this contract
+        change. A new request invalidates any previously issued, still-active reset token for
+        the same account.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasswordResetRequestDto" }
+      responses:
+        "202":
+          description: Accepted. Empty body, regardless of whether the email is registered.
+        "400": { $ref: "#/components/responses/ValidationError" }
+
+  /auth/password-reset/consume:
+    post:
+      tags: [auth]
+      summary: Consume a password reset token and set a new password
+      description: >
+        On success: the new password is set, the reset token is marked single-use (cannot be
+        replayed), and **every** refresh token family for the account is revoked (security
+        §2.4 — treated as a possible compromise, so all existing sessions are force-logged-out
+        everywhere, not just the current device). An invalid, expired, already-used, or
+        unknown token all produce the identical generic 400 `invalid-or-expired-token` body
+        (anti-enumeration §2.6) — this is a 400, not a 401/404, and is a distinct problem type
+        from the plain field-validation 400 below.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasswordResetConsumeDto" }
+      responses:
+        "204":
+          description: Password reset. All refresh token families for the account are revoked.
+        "400":
+          description: >
+            Either a field-validation failure (`validation-error`, blank token/password or
+            password outside 12-72 chars) or an invalid/expired/already-used reset token
+            (`invalid-or-expired-token`) — distinguish by the `type` field, both are HTTP 400.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetail" }
+
+components:
+  securitySchemes:
+    refreshTokenCookie:
+      type: apiKey
+      in: cookie
+      name: refreshToken
+      description: >
+        HttpOnly, Secure, SameSite=Strict cookie scoped to Path=/api/v1/auth. Set by
+        `login`/`refresh`; read by `refresh`/`logout`. Never accessible to JavaScript and
+        never present in any request/response JSON body.
+
+  responses:
+    ValidationError:
+      description: Malformed request body (blank/missing required fields, or constraint violation)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ProblemDetail" }
+    InvalidCredentials:
+      description: >
+        Invalid credentials — one generic body covers wrong password, unknown email, and a
+        locked account alike (anti-enumeration, security §2.2/§2.6). Problem type
+        `invalid-credentials`.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ProblemDetail" }
+
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          description: Must be a syntactically valid email address (Bean Validation `@Email`).
+        password:
+          type: string
+          minLength: 12
+          maxLength: 72
+          description: >
+            12-72 characters. The 72-character cap is enforced because BCrypt silently
+            truncates input beyond 72 bytes — this prevents the surprise of a password
+            "working" at registration but only the first 72 characters actually mattering.
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          description: >
+            Must be a syntactically valid email address (Bean Validation `@Email`), matching
+            RegisterRequest/PasswordResetRequestDto.
+        password:
+          type: string
+          description: Non-blank. No length constraint is enforced on login (only on register/reset).
+
+    TokenResponse:
+      type: object
+      required: [accessToken]
+      properties:
+        accessToken:
+          type: string
+          description: >
+            JWT access token, 10-minute TTL. Attach as `Authorization: Bearer <accessToken>`
+            on all other endpoints. Hold in memory only — never persist to
+            localStorage/sessionStorage (security §2.3).
+
+    PasswordResetRequestDto:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+          description: Must be a syntactically valid email address (Bean Validation `@Email`).
+
+    PasswordResetConsumeDto:
+      type: object
+      required: [token, newPassword]
+      properties:
+        token:
+          type: string
+          description: >
+            The raw single-use reset token as delivered out-of-band (v1: logged, no mailer
+            wired up yet). Opaque to the client — treat as an unstructured string.
+        newPassword:
+          type: string
+          minLength: 12
+          maxLength: 72
+          description: Same 12-72 character policy as registration.
+
+    ProblemDetail:
+      type: object
+      description: RFC 9457 Problem Details (api-guidelines.md §3.1)
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }

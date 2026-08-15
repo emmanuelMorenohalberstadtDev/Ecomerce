@@ -24,11 +24,15 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import org.springframework.http.HttpHeaders;
+
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
@@ -56,6 +60,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(AuthController.class)
 @Import({ApiExceptionHandler.class, AuthSecurityConfiguration.class})
 class AuthControllerTest {
+
+    /**
+     * Matches {@code app.security.frontend-origin}'s default in {@code application.yml}
+     * ({@code FRONTEND_ORIGIN:http://localhost:4200}) — no override is set for this test slice.
+     */
+    private static final String TRUSTED_ORIGIN = "http://localhost:4200";
 
     @Autowired
     private MockMvc mockMvc;
@@ -214,21 +224,29 @@ class AuthControllerTest {
                 .thenReturn(new LoginResult("newAccessToken", "newRefreshToken"));
 
         mockMvc.perform(post("/api/v1/auth/refresh")
+                        .header(HttpHeaders.ORIGIN, TRUSTED_ORIGIN)
                         .cookie(new Cookie(AuthController.REFRESH_TOKEN_COOKIE, "validRefreshToken")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").value("newAccessToken"));
     }
 
+    /**
+     * Regression test for bug 2 (high severity): a cookie-less /refresh request from any
+     * guest visitor must not reach {@code RefreshTokenUseCase.execute(null)} —
+     * {@code TokenHasher.sha256Hex(null)} throws, which pre-fix fell through to the 500
+     * catch-all handler. Post-fix the controller short-circuits to the same
+     * {@link TokenExpiredException} the use case throws for "token not found", and the use
+     * case is never invoked at all. Fails pre-fix (500), passes post-fix (401).
+     */
     @Test
-    void refresh_returns401_whenCookieIsMissing() throws Exception {
-        // @CookieValue(required = false) passes null; use case throws on null input
-        when(refreshTokenUseCase.execute(isNull()))
-                .thenThrow(new TokenExpiredException("Refresh token not found"));
-
-        mockMvc.perform(post("/api/v1/auth/refresh"))
+    void refresh_returns401_withoutInvokingUseCase_whenCookieIsMissing() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/refresh")
+                        .header(HttpHeaders.ORIGIN, TRUSTED_ORIGIN))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.type").value("https://api.ecommerce.dev/problems/token-expired"))
                 .andExpect(jsonPath("$.status").value(401));
+
+        verify(refreshTokenUseCase, never()).execute(any());
     }
 
     @Test
@@ -237,6 +255,7 @@ class AuthControllerTest {
                 .thenThrow(new TokenExpiredException("Refresh token expired"));
 
         mockMvc.perform(post("/api/v1/auth/refresh")
+                        .header(HttpHeaders.ORIGIN, TRUSTED_ORIGIN)
                         .cookie(new Cookie(AuthController.REFRESH_TOKEN_COOKIE, "expiredToken")))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.type").value("https://api.ecommerce.dev/problems/token-expired"))
@@ -249,10 +268,41 @@ class AuthControllerTest {
                 .thenThrow(new TokenReusedException("Token already used"));
 
         mockMvc.perform(post("/api/v1/auth/refresh")
+                        .header(HttpHeaders.ORIGIN, TRUSTED_ORIGIN)
                         .cookie(new Cookie(AuthController.REFRESH_TOKEN_COOKIE, "reusedToken")))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.type").value("https://api.ecommerce.dev/problems/token-expired"))
                 .andExpect(jsonPath("$.status").value(401));
+    }
+
+    /**
+     * Regression test for bug 3 (medium severity): security-architecture §2.5 documents an
+     * Origin check on /refresh as implemented "in the controller" — it did not exist pre-fix,
+     * so this request would have reached the use case (and succeeded) despite carrying no
+     * Origin header at all. Post-fix it is rejected with 401 before the use case runs.
+     */
+    @Test
+    void refresh_returns401_withoutInvokingUseCase_whenOriginHeaderIsMissing() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/refresh")
+                        .cookie(new Cookie(AuthController.REFRESH_TOKEN_COOKIE, "validRefreshToken")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.type").value("https://api.ecommerce.dev/problems/token-expired"))
+                .andExpect(jsonPath("$.status").value(401));
+
+        verify(refreshTokenUseCase, never()).execute(any());
+    }
+
+    /** Regression test for bug 3: a mismatched Origin is rejected the same as a missing one. */
+    @Test
+    void refresh_returns401_withoutInvokingUseCase_whenOriginHeaderIsMismatched() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/refresh")
+                        .header(HttpHeaders.ORIGIN, "https://evil.example.com")
+                        .cookie(new Cookie(AuthController.REFRESH_TOKEN_COOKIE, "validRefreshToken")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.type").value("https://api.ecommerce.dev/problems/token-expired"))
+                .andExpect(jsonPath("$.status").value(401));
+
+        verify(refreshTokenUseCase, never()).execute(any());
     }
 
     // ── POST /api/v1/auth/logout ──────────────────────────────────────────────
@@ -262,17 +312,55 @@ class AuthControllerTest {
         doNothing().when(logoutUseCase).execute(any());
 
         mockMvc.perform(post("/api/v1/auth/logout")
+                        .header(HttpHeaders.ORIGIN, TRUSTED_ORIGIN)
                         .cookie(new Cookie(AuthController.REFRESH_TOKEN_COOKIE, "someRefreshToken")))
                 .andExpect(status().isNoContent());
     }
 
+    /**
+     * Regression test for bug 2: a cookie-less /logout request (e.g. a double-click, or a
+     * client that already dropped its session) must not reach
+     * {@code LogoutUseCase.execute(null)} — pre-fix this hit {@code TokenHasher.sha256Hex(null)}
+     * and fell through to the 500 catch-all instead of the intended idempotent 204. Post-fix
+     * the controller short-circuits and never calls the use case. Fails pre-fix (500), passes
+     * post-fix (204).
+     */
     @Test
-    void logout_returns204_whenNoCookiePresent_idempotent() throws Exception {
-        // LogoutUseCase is idempotent — no token = no-op, still 204
-        doNothing().when(logoutUseCase).execute(isNull());
-
-        mockMvc.perform(post("/api/v1/auth/logout"))
+    void logout_returns204_withoutInvokingUseCase_whenNoCookiePresent_idempotent() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/logout")
+                        .header(HttpHeaders.ORIGIN, TRUSTED_ORIGIN))
                 .andExpect(status().isNoContent());
+
+        verifyNoInteractions(logoutUseCase);
+    }
+
+    /**
+     * Regression test for bug 3 on /logout: same Origin gate as /refresh, applied even though
+     * logout is otherwise lenient (idempotent 204). A missing Origin is rejected with 401
+     * before the use case — which would otherwise silently revoke a token family — ever runs.
+     */
+    @Test
+    void logout_returns401_withoutInvokingUseCase_whenOriginHeaderIsMissing() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/logout")
+                        .cookie(new Cookie(AuthController.REFRESH_TOKEN_COOKIE, "someRefreshToken")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.type").value("https://api.ecommerce.dev/problems/token-expired"))
+                .andExpect(jsonPath("$.status").value(401));
+
+        verifyNoInteractions(logoutUseCase);
+    }
+
+    /** Regression test for bug 3: a mismatched Origin on /logout is rejected the same way. */
+    @Test
+    void logout_returns401_withoutInvokingUseCase_whenOriginHeaderIsMismatched() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/logout")
+                        .header(HttpHeaders.ORIGIN, "https://evil.example.com")
+                        .cookie(new Cookie(AuthController.REFRESH_TOKEN_COOKIE, "someRefreshToken")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.type").value("https://api.ecommerce.dev/problems/token-expired"))
+                .andExpect(jsonPath("$.status").value(401));
+
+        verifyNoInteractions(logoutUseCase);
     }
 
     // ── POST /api/v1/auth/password-reset/request ──────────────────────────────

@@ -27,6 +27,14 @@ jwt:
   # Access token TTL in minutes. Security §6b specifies 10 minutes.
   access-token-expiry-minutes: 10
 
+app:
+  security:
+    # The single trusted SPA origin, checked against the Origin header on
+    # /api/v1/auth/refresh and /api/v1/auth/logout (security §2.5, second layer after
+    # SameSite=Strict). Not a secret — defaulted for local dev; override via FRONTEND_ORIGIN
+    # in every other environment or the Origin check will reject all real traffic.
+    frontend-origin: ${FRONTEND_ORIGIN:http://localhost:4200}
+
 checkout:
   # The 15-minute payment window (domain-model.md §1/§5 "Payment window", rules 5/8).
   # ISO-8601 duration; overridable per environment.
