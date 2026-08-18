@@ -17,7 +17,8 @@ and never re-derives business rules (prices, stock, coupon validity are backend 
 ```
 src/app/
 ├── core/                        # singletons — provided in root, imported once
-│   ├── auth/                    # SessionStore (access token in memory), authGuard, adminGuard
+│   ├── auth/                    # SessionStore (access token in memory), authGuard, adminGuard,
+│   │                            # SessionBootstrapService + AuthRefreshCoordinator (ADR-0006)
 │   ├── http/                    # functional interceptors: auth header + silent refresh + problem-details mapping
 │   ├── api/                     # base API config (/api/v1), shared pagination & ApiError models
 │   └── cart/                    # CartBadgeStore (global line-count summary for the header)
@@ -50,9 +51,11 @@ flowchart TD
 
     subgraph Core["core/ — root singletons"]
         SESS["SessionStore (signals)<br/>access token in memory, user, roles"]
+        BOOT["SessionBootstrapService<br/>fires once via ENVIRONMENT_INITIALIZER (ADR-0006)"]
+        COORD["AuthRefreshCoordinator<br/>single-flight /auth/refresh, shared by bootstrap + interceptor"]
         BADGE["CartBadgeStore (signals)<br/>line count only"]
-        INT["Functional interceptors<br/>authHeader → silentRefresh → problemDetails"]
-        G["Guards: authGuard, adminGuard"]
+        INT["Functional interceptors<br/>authHeader → problemDetails → refresh (see §4 ordering note)"]
+        G["Guards: authGuard (awaits AuthRefreshCoordinator), adminGuard"]
     end
 
     subgraph Features["features/ — every route lazy"]
@@ -70,9 +73,14 @@ flowchart TD
     Shell --> Features
     HDR --> BADGE
     HDR --> SESS
+    G --> COORD
     G --> SESS
+    BOOT --> COORD
+    COORD --> SESS
+    COORD -- "single-flight POST /auth/refresh" --> API
     Features -- "typed resource services (HttpClient)" --> INT
     INT -- "HTTPS, Bearer JWT" --> API
+    INT -- "401 → refresh" --> COORD
     CART -- "mutation success → refresh count" --> BADGE
     AUTH -- "login / logout" --> SESS
 ```
@@ -127,18 +135,54 @@ Signals-first, per skill `angular-signals`:
   invents shapes, fields, or status semantics. One typed service per API resource
   (`ProductApiService`, `CartApiService`, …) returning feature models; pagination follows the
   conventions envelope (`content`, `page`, `totalElements`).
-- **Functional interceptor chain** (order matters):
-  1. `authHeaderInterceptor` — attaches `Authorization: Bearer <access token>` from `SessionStore`.
-     The access token lives **in memory only** (never localStorage/sessionStorage); the refresh token
-     is an httpOnly cookie the SPA cannot and does not read — full flow in security-architecture §2.3–2.5.
-  2. `refreshInterceptor` — on 401 for a non-auth endpoint: silently `POST /api/v1/auth/refresh`
-     (cookie-authenticated), queue concurrent requests behind the single in-flight refresh, replay
-     with the new access token; if refresh fails (family revoked/expired), clear session and redirect
-     to login with `returnUrl`.
-  3. `problemDetailsInterceptor` — maps RFC 9457 `application/problem+json` bodies to a typed
-     `ApiError` (type, title, status, detail, per-field violations for form mapping). **Components
-     never see `HttpErrorResponse`**; form components receive typed field violations, everything else
-     receives a displayable error with a retry affordance.
+- **Session bootstrap on app start (ADR-0006, ST-108)**: `SessionBootstrapService.restoreSession()`
+  fires once, synchronously, from an `ENVIRONMENT_INITIALIZER` multi-provider registered in
+  `app.config.ts` — **not** `provideAppInitializer`, whose factory contract accepts an awaited
+  Promise and could silently reintroduce a first-paint-blocking bootstrap on a future edit;
+  `ENVIRONMENT_INITIALIZER`'s `() => void` contract makes that structurally impossible.
+  `restoreSession()` starts `POST /api/v1/auth/refresh` through `AuthRefreshCoordinator` and returns
+  immediately without awaiting it, so the root component and first route render in `SessionStore`'s
+  default guest state with zero delay. On 200 the coordinator populates `SessionStore`; on any
+  non-200 outcome the store simply stays guest (never surfaced as an error — the expected case for
+  every never-logged-in visitor).
+- **`AuthRefreshCoordinator`** (`core/auth/`) is the single caller of `POST /auth/refresh` in the
+  whole app — both `SessionBootstrapService` and `refreshInterceptor` route through it, sharing one
+  in-flight `Observable` rather than each starting an independent HTTP call. Two concurrent refresh
+  calls would each present the same not-yet-rotated refresh cookie to the backend's one-time-use
+  rotation, and the second would look like a replay to reuse-detection — revoking the whole token
+  family (security-architecture §2.3), a false-positive logout. `authGuard` awaits this coordinator's
+  in-flight call (if any) before reading `SessionStore`, rather than only checking the synchronous
+  signal, so a deep-link reload to a future protected route can't bounce a genuinely logged-in user
+  to `/login` before restoration resolves. No route in the storefront-entry epic uses `authGuard` yet;
+  it is built correctly now as shared infrastructure for cart/checkout/orders/account.
+- **Functional interceptor chain** (three stages, registered in this array order in
+  `provideHttpClient(withInterceptors([...]))`):
+  1. `authHeaderInterceptor` — attaches `Authorization: Bearer <access token>` from `SessionStore`
+     to every request except the four auth endpoints (register/login never had a token yet; refresh
+     and logout are cookie-authenticated and must not send one). The access token lives **in memory
+     only** (never localStorage/sessionStorage); the refresh token is an httpOnly cookie the SPA
+     cannot and does not read — full flow in security-architecture §2.3–2.5.
+  2. `problemDetailsInterceptor` — maps RFC 9457 `application/problem+json` bodies (and network
+     errors) to a typed `ApiError` (type, title, status, detail). **Components never see
+     `HttpErrorResponse`.** Note: catalog-openapi.yaml's and auth-openapi.yaml's `ProblemDetail`
+     schema has no structured per-field violations array despite earlier drafts of this document
+     implying one — forms fall back to displaying `detail` as a single message for the rare
+     server-side-only validation failure, relying on client-side validation (mirroring the
+     documented backend rules) to catch the common cases before submission.
+  3. `refreshInterceptor` — on 401 for a non-auth, previously-authenticated request: silently
+     refreshes through `AuthRefreshCoordinator` (never a direct `HttpClient` call) and replays the
+     original request once with the new token; if refresh fails, the coordinator has already cleared
+     `SessionStore` and this interceptor redirects to login with a `returnUrl`.
+
+  **Registration-order note**: although the stages are numbered 1→2→3 above by responsibility,
+  `refreshInterceptor` is registered *last* in the `withInterceptors([...])` array, after
+  `problemDetailsInterceptor` — not in the 1-2-3 order the numbering might suggest. Angular
+  interceptors apply to the outgoing request in array order but unwind the *response* in reverse
+  array order (the last-registered interceptor sees the response first). `refreshInterceptor` must
+  inspect the raw `HttpErrorResponse.status === 401` to detect a refreshable failure; if
+  `problemDetailsInterceptor` ran first on the way back, it would already have converted that 401
+  into an `ApiError` and `refreshInterceptor` could never see it. See `core/http/index.ts` and the
+  header comment in `problem-details.interceptor.ts` for the same explanation in code.
 - Validators on typed reactive forms mirror the backend rules from the contract; errors show on
   touched + invalid, never pristine. Client validation is UX; the server re-validates everything.
 
