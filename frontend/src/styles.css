@@ -1,0 +1,123 @@
+/* Global styles — feature-specific styles go in component .css files.
+ * Tailwind v4 (CSS-first config) bound to the design-system tokens from
+ * docs/design/design-tokens.md — see frontend-architecture.md §6.
+ * ADR-0002: Tailwind is the only styling mechanism; no other CSS framework.
+ */
+@import 'tailwindcss';
+
+@theme {
+  /* --- Color primitives are never referenced directly outside this block --- */
+
+  /* Color — semantic (design-tokens.md §3) */
+  --color-surface: #ffffff;
+  --color-surface-elevated: #f7f8fa;
+  --color-surface-sunken: #eef0f3;
+  --color-on-surface: #1a1d24;
+  --color-on-surface-muted: #707a8c;
+  --color-outline: #c1c7d1;
+  --color-outline-strong: #9aa2b1;
+  --color-brand: #2f5fdb;
+  --color-brand-hover: #2447ad;
+  --color-on-brand: #ffffff;
+  --color-danger: #d92d20;
+  --color-danger-hover: #b42318;
+  --color-on-danger: #ffffff;
+  --color-success: #1c7a4d;
+  --color-focus-ring: #2f5fdb;
+  --color-price: #1a1d24;
+  --color-stock-out: #d92d20;
+
+  /* Spacing — semantic (design-tokens.md §4) */
+  --spacing-inline-xs: 0.25rem; /* space-1 */
+  --spacing-inline-sm: 0.5rem; /* space-2 */
+  --spacing-inline-md: 1rem; /* space-4 */
+  --spacing-inline-lg: 1.5rem; /* space-6 */
+  --spacing-stack-xs: 0.5rem; /* space-2 */
+  --spacing-stack-sm: 0.75rem; /* space-3 */
+  --spacing-stack-md: 1.5rem; /* space-6 */
+  --spacing-stack-lg: 2.5rem; /* space-10 */
+  --spacing-stack-xl: 4rem; /* space-16 */
+
+  /* Radius (design-tokens.md §6) */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-full: 9999px;
+
+  /* Motion — placeholders only (design-tokens.md §7); no shimmer/choreography this slice */
+  --default-transition-duration: 200ms; /* duration-base */
+  --duration-fast: 100ms;
+  --duration-base: 200ms;
+  --duration-slow: 300ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Breakpoints (design-tokens.md §8) */
+  --breakpoint-sm: 40rem; /* 640px */
+  --breakpoint-md: 48rem; /* 768px */
+  --breakpoint-lg: 64rem; /* 1024px */
+  --breakpoint-xl: 80rem; /* 1280px */
+
+  /* Type scale (design-tokens.md §5) — fluid clamp(), one definition 375px→1440px */
+  --text-display: clamp(1.75rem, 4vw + 0.5rem, 2.5rem);
+  --text-display--line-height: 1.15;
+  --text-display--font-weight: 700;
+  --text-h2: clamp(1.375rem, 2.5vw + 0.5rem, 1.75rem);
+  --text-h2--line-height: 1.2;
+  --text-h2--font-weight: 600;
+  --text-h3: 1.125rem;
+  --text-h3--line-height: 1.3;
+  --text-h3--font-weight: 600;
+  --text-body-lg: 1rem;
+  --text-body-lg--line-height: 1.5;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.5;
+  --text-body-sm: 0.8125rem;
+  --text-body-sm--line-height: 1.4;
+  --text-price: 1.125rem;
+  --text-price--line-height: 1.3;
+  --text-price--font-weight: 600;
+}
+
+/* prefers-reduced-motion: reduce -> all durations become 0ms (design-tokens.md §7, mandatory, no exceptions) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background-color: var(--color-surface);
+  color: var(--color-on-surface);
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell,
+    'Open Sans', 'Helvetica Neue', sans-serif;
+}
+
+/* Visually-hidden utility for sr-only text (design spec: Price sr-only prefix, Skeleton labels, etc.) */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

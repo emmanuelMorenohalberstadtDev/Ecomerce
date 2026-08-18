@@ -1,7 +1,14 @@
-import { Routes } from '@angular/router';
+import type { Routes } from '@angular/router';
 
 export const routes: Routes = [
-  // Feature routes are registered here as bounded contexts are implemented.
-  // Example:
-  // { path: 'catalog', loadChildren: () => import('./catalog/catalog.routes').then(m => m.CATALOG_ROUTES) },
+  { path: '', pathMatch: 'full', redirectTo: 'catalog' },
+  {
+    path: 'catalog',
+    loadChildren: () => import('./features/catalog/catalog.routes').then((m) => m.CATALOG_ROUTES),
+  },
+  {
+    path: 'auth',
+    loadChildren: () => import('./features/auth/auth.routes').then((m) => m.AUTH_ROUTES),
+  },
+  { path: '**', redirectTo: 'catalog' },
 ];
