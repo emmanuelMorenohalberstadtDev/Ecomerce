@@ -21,14 +21,16 @@ src/app/
 │   │                            # SessionBootstrapService + AuthRefreshCoordinator (ADR-0006)
 │   ├── http/                    # functional interceptors: auth header + silent refresh + problem-details mapping
 │   ├── api/                     # base API config (/api/v1), shared pagination & ApiError models
-│   └── cart/                    # CartBadgeStore (global line-count summary for the header)
+│   └── cart/                    # CartStore (root-provided, the ONLY cart-state holder — ADR-0007),
+│                                 # CartApiService, CartBootstrapService (ENVIRONMENT_INITIALIZER)
 ├── shared/                      # ≥ 2 consumers rule; standalone components, pipes, directives
-│   ├── ui/                      # price display, skeleton blocks, empty-state, error-retry panel
+│   ├── ui/                      # price display, skeleton blocks, empty-state, error-retry panel,
+│   │                            # AddToCartButton, QuantityStepper (ADR-0007 — both read/call CartStore)
 │   └── forms/                   # shared validators / error-display helpers mirroring backend rules
-├── layout/                      # shell, header (cart badge, account menu), footer, nav
+├── layout/                      # shell, header (CartBadge reading CartStore, account menu), footer, nav
 └── features/
     ├── catalog/                 # product list, search, product detail       → catalog API (public)
-    ├── cart/                    # cart view, line editing                    → cart API (guest + customer)
+    ├── cart/                    # cart view, line editing — reads CartStore  → cart API (guest + customer)
     ├── checkout/                # confirm total, coupon, payment, result     → checkout API (customer only)
     ├── orders/                  # order list, order detail, cancel           → order API (ownership-scoped)
     ├── auth/                    # login, register, password reset            → auth API
@@ -36,6 +38,15 @@ src/app/
     └── admin/                   # catalog/prices/stock/promotions/orders     → /api/v1/admin/** (ADMIN)
         └── (lazy sub-features: products, promotions, orders, audit)
 ```
+
+**Note (ADR-0007, cart):** the `cart` feature has no route-provided feature store — unlike every
+other feature listed above, its state lives entirely in the root-provided `core/cart/CartStore`, read
+directly by both `layout/header`'s `CartBadge` and `features/cart`'s `CartViewComponent`. This was a
+deliberate deviation from this document's general "each feature store is provided on its route" rule
+(§2), ruled on explicitly because a route-scoped store cannot be read by the always-mounted header
+badge without either a second store (the drift this ADR was written to prevent) or an independent
+badge-side fetch. See ADR-0007 for the full rationale; nothing else in this document's per-feature
+store convention changes.
 
 Each `features/<name>/` contains `<name>.routes.ts`, `components/`, `services/`, `models/`. Models
 are TypeScript interfaces mirroring the OpenAPI response/request DTOs exactly — one `models/` per
@@ -46,21 +57,22 @@ the feature store); split by responsibility, not size.
 ```mermaid
 flowchart TD
     subgraph Shell["layout/ — app shell (eager: header, nav, footer, router outlet)"]
-        HDR["Header: cart badge, session menu"]
+        HDR["Header: CartBadge, session menu"]
     end
 
-    subgraph Core["core/ — root singletons"]
+    subgraph Core["core/ — root singletons (three, per ADR-0007 — see §2)"]
         SESS["SessionStore (signals)<br/>access token in memory, user, roles"]
         BOOT["SessionBootstrapService<br/>fires once via ENVIRONMENT_INITIALIZER (ADR-0006)"]
         COORD["AuthRefreshCoordinator<br/>single-flight /auth/refresh, shared by bootstrap + interceptor"]
-        BADGE["CartBadgeStore (signals)<br/>line count only"]
+        CARTSTORE["CartStore (signals)<br/>items, subtotal, status — the ONLY cart-state holder (ADR-0007)"]
+        CARTBOOT["CartBootstrapService<br/>fires once via ENVIRONMENT_INITIALIZER (ADR-0007)"]
         INT["Functional interceptors<br/>authHeader → problemDetails → refresh (see §4 ordering note)"]
         G["Guards: authGuard (awaits AuthRefreshCoordinator), adminGuard"]
     end
 
     subgraph Features["features/ — every route lazy"]
         CAT["catalog<br/>CatalogStore @ route"]
-        CART["cart<br/>CartStore @ route"]
+        CART["cart<br/>CartViewComponent — no route store,<br/>reads CartStore directly (ADR-0007)"]
         CHK["checkout (authGuard)<br/>CheckoutStore @ route"]
         ORD["orders (authGuard)<br/>OrdersStore @ route"]
         AUTH["auth"]
@@ -71,18 +83,21 @@ flowchart TD
     API[("Spring Boot API — /api/v1<br/>OpenAPI contract (via nginx)")]
 
     Shell --> Features
-    HDR --> BADGE
+    HDR --> CARTSTORE
     HDR --> SESS
     G --> COORD
     G --> SESS
     BOOT --> COORD
     COORD --> SESS
     COORD -- "single-flight POST /auth/refresh" --> API
+    CARTBOOT -- "GET /carts/me (fire-and-forget)" --> CARTSTORE
+    CART --> CARTSTORE
+    CARTSTORE -- "write-through, no follow-up GET" --> API
     Features -- "typed resource services (HttpClient)" --> INT
     INT -- "HTTPS, Bearer JWT" --> API
     INT -- "401 → refresh" --> COORD
-    CART -- "mutation success → refresh count" --> BADGE
     AUTH -- "login / logout" --> SESS
+    AUTH -- "post-login CartStore.load() (ADR-0007 decision 3)" --> CARTSTORE
 ```
 
 ## 2. State Management Strategy
@@ -93,9 +108,15 @@ Signals-first, per skill `angular-signals`:
   store lifetime matches the lazy chunk and state is disposed with the feature. Pattern: private
   writable `signal()`s, public `asReadonly()` + `computed()` views, mutations only through named
   methods. Components never mutate shared state directly.
-- **Global singletons — exactly two**: `SessionStore` (current user, roles, access token in memory —
-  see §4 and security-architecture §2.3) and `CartBadgeStore` (header line count, updated after cart
-  mutations and login-merge). Nothing else is `providedIn: 'root'` state without an update to this doc.
+- **Global singletons — three (revised, ADR-0007)**: `SessionStore` (current user, roles, access
+  token in memory — see §4 and security-architecture §2.3), and `CartStore` (`core/cart/`) — the
+  **only** cart-state holder in the app, read directly by both the header's `CartBadge` and the
+  `cart` feature's view; there is no separate `CartBadgeStore` and no route-provided `CartStore` for
+  the `cart` feature (ADR-0007 supersedes this document's earlier two-store sketch — see that ADR's
+  Decision 1 for the full rationale: a route-scoped store cannot be read by the always-mounted header
+  badge without either a second store or an independent badge-side fetch, both of which reintroduce
+  the drift/double-fetch risk `epic-cart.md` flagged). Nothing else is `providedIn: 'root'` state
+  without an update to this doc.
 - **Derivation rules**: never store what can be computed. Cart subtotal, `isEmpty`, `canCheckout`,
   applied-filter chips are `computed()` over one source of truth. Displayed money is always the
   server-returned amount — `computed` formats, it never recalculates prices. `linkedSignal` for state
@@ -145,6 +166,18 @@ Signals-first, per skill `angular-signals`:
   default guest state with zero delay. On 200 the coordinator populates `SessionStore`; on any
   non-200 outcome the store simply stays guest (never surfaced as an error — the expected case for
   every never-logged-in visitor).
+- **Cart bootstrap on app start (ADR-0007, ST-207/ST-208)**: `CartBootstrapService.restoreCart()`
+  fires once, synchronously, from the same `ENVIRONMENT_INITIALIZER` multi-provider mechanism as
+  `SessionBootstrapService` — registered alongside it in `app.config.ts`, not replacing it.
+  `restoreCart()` calls `CartStore.load()` (`GET /api/v1/carts/me`, never `POST` — see ADR-0007
+  decision 2 for why) and returns immediately without awaiting it, so first paint is never blocked
+  waiting for cart restoration (ST-207 AC-5). `CartStore` collapses a 404 ("no ACTIVE cart") and a
+  200 with `items: []` into the identical empty state (ADR-0007 decision 5) — components never see
+  the wire-level duality. `CartStore.load()` is also called explicitly, fire-and-forget, from
+  `features/auth/components/login/login.component.ts`'s `submit()` success handler immediately
+  after `SessionStore.setSession(...)` (ADR-0007 decision 3) — this is the only place `core/cart`
+  and `core/auth`/`features/auth` are wired together, and it is one-directional (the login container
+  orchestrates both stores it needs; neither store watches the other via `effect()`).
 - **`AuthRefreshCoordinator`** (`core/auth/`) is the single caller of `POST /auth/refresh` in the
   whole app — both `SessionBootstrapService` and `refreshInterceptor` route through it, sharing one
   in-flight `Observable` rather than each starting an independent HTTP call. Two concurrent refresh
@@ -198,10 +231,19 @@ is a review blocker:
 | Error | Human-readable message from the mapped `ApiError` + a retry action (`resource.reload()`); never a dead end, never a raw status code |
 | Success | The designed view, per spec at every defined breakpoint (375 px up) |
 
-**Optimistic UI is the exception, not the rule** — server truth wins by default. It applies only
-where the design spec explicitly calls for it (expected: add-to-cart, quantity stepper): apply the
-signal update immediately, keep the previous state, roll back and surface the mapped error on
-failure (e.g. insufficient stock), then reconcile with the server-confirmed cart. Checkout is
+**Optimistic UI is the exception, not the rule** — server truth wins by default, and it is opt-in
+per feature via the design spec, never assumed. This document originally named add-to-cart and the
+quantity stepper as the *expected* candidates before either had a design spec; `component-specs-
+cart.md` §1 has since ruled definitively **against** optimistic UI for every cart mutation
+(add/update/remove) — every ST-201/202/203/204/205 acceptance criterion is written to "values shown
+come from the cart API's response, not a client-side recalculation," a stricter bar than this
+section's general allowance. `CartStore` (ADR-0007) implements this as: user action → control enters
+an in-flight/busy state → full state re-renders from the mutation's response on success, or the busy
+state resolves back to the last-known-good value with an inline error on failure — no line total,
+subtotal, or quantity is ever predicted client-side, so there is nothing to roll back. Optimistic UI
+therefore currently has **zero** live uses in this codebase; the mechanism (apply the signal update
+immediately, roll back and surface the mapped error on failure) remains available for a future
+feature whose own design spec explicitly opts in, per this section's original framing. Checkout is
 **never** optimistic: totals, stock reservation, and payment results are rendered only from server
 responses (overview §6 — re-confirmation on total change, per-line shortage reports).
 

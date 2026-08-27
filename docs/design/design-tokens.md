@@ -1,11 +1,12 @@
-# Design Tokens — Storefront Entry Slice
+# Design Tokens — Storefront Entry + Cart Slices
 
-> Owner: ui-ux-designer · Status: living document, v1 scoped to
-> `epic-storefront-entry.md` (catalog browsing + auth). Consumed by frontend-lead per
-> `frontend-architecture.md` §6 ("Tailwind bound to design-system tokens").
+> Owner: ui-ux-designer · Status: living document. v1 scoped to `epic-storefront-entry.md`
+> (catalog browsing + auth); v1.1 adds the one token `epic-cart.md` (ST-201…ST-208) genuinely
+> needed beyond v1's set — see §0.1. Consumed by frontend-lead per `frontend-architecture.md` §6
+> ("Tailwind bound to design-system tokens").
 > Skills applied: `ecommerce-design-system`, `tailwind`, `responsive-design`, `ecommerce-accessibility`.
 
-## 0. Scope note
+## 0. Scope note (v1 — storefront entry)
 
 This token set covers exactly what ST-101…ST-108 need: catalog browsing (list, detail, search,
 filter) and auth (register, login, logout, session-aware header). No cart/checkout/promotions
@@ -16,6 +17,18 @@ guideline document exists yet in this repo; only the primitive values under `bra
 provisional, semantic names are final and stable. Dark mode is out of scope for this slice (not
 requested by any ST-10x story) — tokens are structured as semantic remaps so dark mode is additive
 later, never a rework (`ecommerce-design-system` rule: "dark mode = token remapping only").
+
+## 0.1 Cart slice addendum (v1.1 — `epic-cart.md`)
+
+Cart (ST-201…ST-208, specified in `component-specs-cart.md`) reuses the full v1 token set as-is —
+spacing, type scale, radius, `Button`/`Input`/`Price`/`EmptyState`/`ErrorRetryPanel` colors, and
+the motion placeholders all fit cart's needs without change. Exactly **one** genuine gap exists:
+the "unavailable" cart line (a retired-product catalog-status flag, explicitly *not* a stock
+signal per the epic) has no existing token to render distinctly from `color-danger`/`color-
+stock-out` — conflating it with either would visually claim "error" or "out of stock" for a state
+that is neither. `color-unavailable` is added to §3 below for exactly this. None of the other
+reserved names from §0 (`badge-sale`, `price-discounted`/`price-original`, `stock-low`) are
+resolved by cart — they remain reserved for promotions/inventory epics, unchanged.
 
 ## 1. Token architecture
 
@@ -64,6 +77,7 @@ templates use.
 | `color-focus-ring` | `brand-500` | `focus-visible` ring — 2px, see a11y notes per component |
 | `color-price` | `gray-900` | Current price text (this slice has no discounts) |
 | `color-stock-out` | `red-500` | "Out of stock" label (ST-102 AC-4) |
+| `color-unavailable` *(added v1.1)* | `amber-600` | Cart line "no longer available" icon/border accent only — catalog-status flag (retired product), distinct register from `color-danger`/`color-stock-out` since this is neither an error nor a stock signal (`component-specs-cart.md` §5.5, §12). **Scoped to icon/border, never body text**: measures ≈4.67:1 against `surface`/white but only ≈4.1:1 against `surface-sunken` (the unavailable row's own background) — below the 4.5:1 text floor there, though comfortably above the 3:1 non-text floor either way. The "No longer available" label's actual text renders in `color-on-surface` for this reason |
 | `color-price-original` *(reserved)* | — | Struck original price — assign when promotions land |
 | `color-price-discounted` *(reserved)* | — | Discounted price — assign when promotions land |
 | `color-stock-low` *(reserved)* | — | Low-stock warning — assign when inventory display expands |
@@ -209,18 +223,23 @@ beyond the names already reserved above.
 
 | Component | Status | Spec location |
 |---|---|---|
-| ProductCard | specified | `component-specs-storefront-entry.md` §1 |
-| ProductGrid + Pagination | specified | §2 |
-| ProductDetail | specified | §3 |
-| SearchBar | specified | §4 |
-| CategoryFilter | specified | §5 |
-| Pagination (shared) | specified | §2.4 |
-| LoginForm | specified | §6 |
-| RegisterForm | specified | §7 |
-| Header (session-aware) | specified | §8 |
-| Skeleton (shared primitive) | specified | §9.1 |
-| EmptyState (shared primitive) | specified | §9.2 |
-| ErrorRetryPanel (shared primitive) | specified | §9.3 |
-| Price (shared primitive) | specified | §9.4 |
-| Button | specified (minimal — intent × size for this slice's needs) | §9.5 |
-| Input + Field | specified | §9.6 |
+| ProductCard | specified (extended for cart, unchanged base) | `component-specs-storefront-entry.md` §1; cart delta in `component-specs-cart.md` §3 |
+| ProductGrid + Pagination | specified | `component-specs-storefront-entry.md` §2 |
+| ProductDetail | specified (extended for cart, unchanged base) | `component-specs-storefront-entry.md` §3; cart delta in `component-specs-cart.md` §4 |
+| SearchBar | specified | `component-specs-storefront-entry.md` §4 |
+| CategoryFilter | specified | `component-specs-storefront-entry.md` §5 |
+| Pagination (shared) | specified | `component-specs-storefront-entry.md` §2.4 |
+| LoginForm | specified | `component-specs-storefront-entry.md` §6 |
+| RegisterForm | specified | `component-specs-storefront-entry.md` §7 |
+| Header (session-aware) | specified (extended with CartBadge) | `component-specs-storefront-entry.md` §8; cart addition in `component-specs-cart.md` §8 |
+| Skeleton (shared primitive) | specified | `component-specs-storefront-entry.md` §9.1 |
+| EmptyState (shared primitive) | specified (reused as-is for empty cart) | `component-specs-storefront-entry.md` §9.2; reuse noted in `component-specs-cart.md` §5.2 |
+| ErrorRetryPanel (shared primitive) | specified (extended with `showRetry` toggle) | `component-specs-storefront-entry.md` §9.3; extension in `component-specs-cart.md` §2 |
+| Price (shared primitive) | specified (single size only — flagged gap) | `component-specs-storefront-entry.md` §9.4; gap noted in `component-specs-cart.md` §5.4, §12 |
+| Button | specified (minimal — intent × size for this slice's needs) | `component-specs-storefront-entry.md` §9.5 |
+| Input + Field | specified | `component-specs-storefront-entry.md` §9.6 |
+| AddToCartButton | specified (new) | `component-specs-cart.md` §2 |
+| QuantityStepper | specified (new; standalone + cart-line-bound variants) | `component-specs-cart.md` §4.1, §6 |
+| CartLineItem | specified (new) | `component-specs-cart.md` §5.4, §5.5 |
+| CartView | specified (new) | `component-specs-cart.md` §5 |
+| CartBadge | specified (new) | `component-specs-cart.md` §8 |
