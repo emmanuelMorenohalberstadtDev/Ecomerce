@@ -1,0 +1,428 @@
+openapi: 3.0.3
+info:
+  title: Ecommerce API — cart context
+  version: "1.0"
+  description: >
+    Hand-authored OpenAPI contract for the cart bounded context (shopping cart, guest/customer
+    identity, merge-on-login). No OpenAPI generation tooling (e.g. springdoc-openapi) exists
+    anywhere in this repository yet — this file is maintained by hand until that changes, matching
+    auth/catalog/checkout/inventory/payment's own convention.
+
+
+    ### Resource model
+
+    Every endpoint is under `/api/v1/carts` and resolves "my cart" purely from the caller's
+    presenting identity (guest cart token cookie or authenticated customer JWT) — no cart id ever
+    appears in a URL. This sidesteps IDOR entirely for the cart resource: there is no path-addressed
+    cart id to guess or leak.
+
+
+    ### Auth decision table
+
+    | Endpoint | GUEST | CUSTOMER | ADMIN | Notes |
+    |---|---|---|---|---|
+    | `GET /carts/me` | 200/404 | 200/404 | 403 (see bug note below) | own cart only, by identity |
+    | `POST /carts/me` | 200/201 | 200/201 | 403 (see bug note below) | mints guest token cookie on creation |
+    | `POST /carts/me/items` | 200 | 200 | 403 (see bug note below) | auto-creates cart |
+    | `PUT /carts/me/items/{productId}` | 200/404 | 200/404 | 403 (see bug note below) | 404 if no cart or no such line |
+    | `DELETE /carts/me/items/{productId}` | 200/404 | 200/404 | 403 (see bug note below) | 404 if no cart or no such line |
+
+    The coarse route layer permits this whole path to anonymous + authenticated callers alike via
+    an explicit `.requestMatchers("/api/v1/carts/**").permitAll()` in `AuthSecurityConfiguration`.
+    ADMIN rejection is enforced only at the fine (method-security) layer, via
+    `@PreAuthorize("!hasRole('ADMIN')")` on every cart use case.
+
+
+    **No 401 is ever returned by this path.** Because the route is `permitAll`, and
+    `JwtAuthenticationFilter` never itself rejects a request (an invalid/expired/missing bearer
+    token simply results in no authentication being set, letting the request fall through as
+    anonymous — see that filter's own javadoc), a caller presenting a bad token on a cart endpoint
+    is treated as GUEST, not rejected. Bearer auth and the guest cookie are therefore both
+    **optional/alternative** credentials here, never required — a first-time GUEST caller presents
+    neither.
+
+
+    **Fixed bug (originally found while writing this contract, now resolved):** the auth decision
+    table above and the `CartController` javadoc both assert ADMIN gets a clean 403 on every cart
+    endpoint. Unlike catalog's `/admin/**` routes — which are rejected by `hasRole("ADMIN")` at the
+    `HttpSecurity`/`AuthorizationFilter` layer, *before* `DispatcherServlet` ever runs — cart's
+    ADMIN rejection happens via `@PreAuthorize` on a *use case bean invoked from inside the
+    controller method body*. That `AccessDeniedException` is thrown while `DispatcherServlet` is
+    already dispatching the request, so it is resolved by Spring MVC's own exception-resolver chain
+    (`ExceptionHandlerExceptionResolver`, i.e. `@RestControllerAdvice` methods) rather than the
+    servlet-filter-level `accessDeniedHandler`. `ApiExceptionHandler` previously had no
+    `@ExceptionHandler(AccessDeniedException.class)` — only a catch-all `@ExceptionHandler(Exception.class)`
+    — so this fell through to the catch-all and yielded HTTP 500 instead of the documented 403.
+    Fixed by adding `ApiExceptionHandler.handleAccessDenied(AccessDeniedException, ...)`, which
+    renders the same `{"type":".../forbidden","status":403}` shape as the filter-chain
+    `accessDeniedHandler` in `AuthSecurityConfiguration`, so both rejection paths (route-level
+    `hasRole` and method-level `@PreAuthorize`) now produce an identical response. Covered by
+    `CartControllerAccessDeniedTest`, which registers a real (non-mocked) `ViewCartUseCase` bean so
+    `@PreAuthorize` actually runs under `@WebMvcTest` and asserts the 403 Problem Detail body for an
+    ADMIN caller.
+
+
+    **Fixed gap:** `AddItemRequest.productId` was validated at the boundary with
+    `@Pattern(regexp = "^[0-9a-fA-F-]{36}$")` — a loose "36 hex-or-dash characters" check, not a
+    strict UUID shape check. A value that matched this pattern but was not a well-formed UUID (e.g.
+    36 dashes) passed Bean Validation, then reached `ProductId.of(request.productId())`, which calls
+    `UUID.fromString(...)` directly and threw a plain `IllegalArgumentException` — a type
+    `ApiExceptionHandler` does not special-case — yielding HTTP 500 instead of the expected 400
+    `validation-error`. Fixed by tightening the pattern to a canonical 8-4-4-4-12 hex-grouped UUID
+    regex (matching the convention already used by `ProductController.UUID_PATTERN` for path/query
+    params). Covered by
+    `CartControllerTest#addItem_returns400NotInternalServerError_whenProductIdMatchesOldLoosePatternButIsNotAValidUuid`.
+
+
+    ### Guest cart identity
+
+    Guests are identified by an opaque token delivered as a cookie named `guestCartToken`:
+    `HttpOnly; Secure; SameSite=Lax; Path=/api/v1`. Set only when a brand-new guest identity is
+    minted (first `POST /carts/me` or first `POST /carts/me/items` with no valid existing cookie);
+    cleared (`Max-Age=0`) the moment an opportunistic merge succeeds (see below). The cookie's
+    30-day `Max-Age` is an **assumption pending product-owner confirmation** — no TTL number is
+    documented anywhere in the repository; `CartController.GUEST_CART_COOKIE_MAX_AGE` carries the
+    same flag in its own javadoc. Treat 30 days as provisional, not contractual.
+
+
+    ### Opportunistic cart merge (side effect on every endpoint, including GET)
+
+    Every endpoint — GET included — first checks: is the caller authenticated (JWT resolves a
+    customer identity) AND is a `guestCartToken` cookie still present? If so, the guest cart is
+    folded into (or, if the customer has no cart yet, directly claimed as) the customer's cart
+    *before* the endpoint's own operation runs, and the guest cookie is cleared in the response.
+    This means:
+    - `GET /carts/me`, despite being a read, can perform a write and can therefore also fail with
+      409 (see below) or emit a cookie-clearing `Set-Cookie` header — a deliberate deviation from
+      strict GET-is-side-effect-free semantics, documented here so it isn't a surprise.
+    - **409 (Conflict, optimistic-lock loss) is a possible response on every one of the five
+      endpoints**, not only the obviously mutating ones, because the merge's own saves can lose an
+      optimistic-lock race independently of whatever the endpoint itself was asked to do.
+
+
+    ### `CartNotActiveException` (422, `business-rule-violation`) — defined but not currently
+    reachable via these endpoints
+
+    All five domain exceptions were checked against `ApiExceptionHandler`. Four are reachable via
+    normal HTTP traffic and are documented per-path below. The fifth, `CartNotActiveException`, is
+    thrown by `Cart`'s own mutation methods (`addItem`, `updateLineQuantity`, `removeLine`,
+    `mergeFrom`) as a defensive invariant guard — but every use case that calls into these methods
+    first resolves the cart via a repository query that already filters on `status = 'ACTIVE'`
+    (`findActiveByCustomerId` / `findActiveByGuestTokenHash`), so under the current single-request
+    orchestration this exception has no live HTTP trigger through `/api/v1/carts/**`. Not
+    documented as a per-path response below to avoid promising a status code the frontend will
+    never actually observe; noted here for completeness/transparency only.
+
+
+    ### `subtotal` and `unavailable` — what they are and are not
+
+    `CartResponse.subtotal` is a display convenience only (sum of line totals, same currency,
+    `null` when the cart is empty) — **not authoritative for checkout pricing**; checkout re-prices
+    from live catalog/pricing before payment. `CartLineResponse.unavailable` means "this product is
+    no longer ACTIVE in the catalog" — it is **not a stock/inventory signal**; a line can be
+    available in this sense while still being out of stock.
+  contact: {}
+
+servers:
+  - url: /api/v1
+
+tags:
+  - name: cart
+
+paths:
+  /carts/me:
+    get:
+      tags: [cart]
+      summary: View my cart
+      description: >
+        Returns the caller's ACTIVE cart. 404 if none exists — never auto-creates (GET stays safe
+        and side-effect-free with respect to *its own* operation; see the top-level description for
+        the opportunistic-merge exception to this). Each line is re-checked against catalog on read
+        so a retired product's line is flagged `unavailable` (not persisted — recomputed every read).
+      security:
+        - bearerAuth: []
+        - guestCartTokenCookie: []
+        - {}
+      responses:
+        "200":
+          description: >
+            OK. May carry a `Set-Cookie: guestCartToken=; Max-Age=0` header if an opportunistic
+            merge ran and cleared the guest cookie.
+          headers:
+            Set-Cookie:
+              schema: { type: string }
+              description: Present only when an opportunistic merge cleared the guest cookie.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CartResponse" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: No ACTIVE cart resolves for the caller's identity
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetail" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+    post:
+      tags: [cart]
+      summary: Get or create my cart
+      description: >
+        Resolves the caller's ACTIVE cart, creating one if none exists yet. 200 if a cart already
+        existed; 201 if this call created it, with `Location: /api/v1/carts/me`. For a GUEST caller
+        with no valid existing guest cookie, a brand-new guest identity is minted and delivered via
+        `Set-Cookie: guestCartToken=...` (see the guest-identity section above for cookie attributes
+        and the flagged 30-day TTL assumption).
+      security:
+        - bearerAuth: []
+        - guestCartTokenCookie: []
+        - {}
+      responses:
+        "200":
+          description: OK — the caller's existing ACTIVE cart
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CartResponse" }
+        "201":
+          description: Created — a new ACTIVE cart was created for the caller
+          headers:
+            Location:
+              schema: { type: string, example: /api/v1/carts/me }
+            Set-Cookie:
+              schema: { type: string }
+              description: Present only when a brand-new guest identity was minted.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CartResponse" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /carts/me/items:
+    post:
+      tags: [cart]
+      summary: Add an item to my cart
+      description: >
+        Auto-creates the caller's cart if none exists yet (and, for a first-time guest, mints a new
+        guest identity — same `Set-Cookie` behavior as `POST /carts/me`). Upsert semantics: if the
+        product is already a line, quantities are summed and capped at
+        `Cart.MAX_QUANTITY_PER_LINE` (99 — an assumption pending product-owner confirmation, same
+        status as the guest-cookie TTL; no cap value is documented anywhere in the repository).
+        Validates the product against the catalog before adding; rejects a nonexistent or RETIRED
+        product with 422.
+      security:
+        - bearerAuth: []
+        - guestCartTokenCookie: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AddItemRequest" }
+      responses:
+        "200":
+          description: >
+            OK — full cart summary after the add. May carry a `Set-Cookie` header (see description).
+          headers:
+            Set-Cookie:
+              schema: { type: string }
+              description: Present only when a brand-new guest identity was minted.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CartResponse" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422":
+          description: Product does not exist or is not ACTIVE in the catalog
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetail" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /carts/me/items/{productId}:
+    put:
+      tags: [cart]
+      summary: Replace a line's quantity
+      description: >
+        Operates on an existing cart line only — never auto-creates the cart. Snapshot,
+        `unavailable` flag, and `addedAt` are preserved; only quantity changes (capped at
+        `Cart.MAX_QUANTITY_PER_LINE`, see the add-item description).
+      security:
+        - bearerAuth: []
+        - guestCartTokenCookie: []
+        - {}
+      parameters:
+        - $ref: "#/components/parameters/ProductIdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateLineQuantityRequest" }
+      responses:
+        "200":
+          description: OK — full cart summary after the update
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CartResponse" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: No ACTIVE cart for the caller, or the product is not a line in it
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetail" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+    delete:
+      tags: [cart]
+      summary: Remove a line from my cart
+      description: >
+        **Returns 200 with the full cart summary, not 204 No Content.** Deliberate deviation from
+        the generic DELETE-returns-204 default: every cart mutation endpoint (add/update/remove)
+        shares one response contract — the full cart summary — so the frontend always has a single
+        source of truth to render after any cart action, remove-line included. This is documented
+        explicitly here so a contract reader isn't surprised by the non-standard status code.
+        Operates on an existing cart line only — never auto-creates the cart.
+      security:
+        - bearerAuth: []
+        - guestCartTokenCookie: []
+        - {}
+      parameters:
+        - $ref: "#/components/parameters/ProductIdPath"
+      responses:
+        "200":
+          description: OK — full cart summary after the removal (not 204; see description)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CartResponse" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: No ACTIVE cart for the caller, or the product is not a line in it
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetail" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >
+        Optional here — presenting a valid customer JWT identifies the caller as CUSTOMER; a
+        missing or invalid bearer token does not fail the request (this path is `permitAll`), it
+        just leaves the caller resolved as GUEST. See the file-level description for why 401 is
+        never returned on this path.
+    guestCartTokenCookie:
+      type: apiKey
+      in: cookie
+      name: guestCartToken
+      description: >
+        Optional, alternative to `bearerAuth`. Opaque guest identity token. Absent on a caller's
+        very first request to this path (GUEST with no cookie yet is a valid, expected caller —
+        see `POST /carts/me` and `POST /carts/me/items`, either of which mints one). See the
+        file-level description for cookie attributes and the flagged 30-day TTL assumption.
+
+  parameters:
+    ProductIdPath:
+      name: productId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+
+  responses:
+    Forbidden:
+      description: >
+        Authenticated as ADMIN — cart operations are shopper-only. See the file-level description
+        for the now-fixed bug where this previously surfaced as 500 instead of 403.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ProblemDetail" }
+    Conflict:
+      description: >
+        Optimistic-lock loss — the cart (or, for a merge, one of the two carts involved) was
+        modified concurrently by another request. Reload and retry. Can occur on any of the five
+        endpoints, not only obviously mutating ones — see the opportunistic-merge note in the
+        file-level description.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ProblemDetail" }
+    ValidationError:
+      description: Request failed Bean Validation (malformed/out-of-range field)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ProblemDetail" }
+
+  schemas:
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount: { type: string, example: "19.99" }
+        currency: { type: string, example: "USD" }
+
+    CartLineResponse:
+      type: object
+      description: One line in a cart. `productId` doubles as the line's addressable sub-resource id.
+      properties:
+        productId: { type: string, format: uuid }
+        productName: { type: string }
+        unitPrice: { $ref: "#/components/schemas/Money" }
+        quantity: { type: integer, minimum: 1, maximum: 99 }
+        unavailable:
+          type: boolean
+          description: >
+            True when this line's product is no longer ACTIVE in the catalog (retired or deleted).
+            This is a catalog-status signal only — NOT a stock/inventory signal; do not use it to
+            infer availability of stock.
+        lineTotal:
+          allOf: [{ $ref: "#/components/schemas/Money" }]
+          description: unitPrice × quantity, computed at read time.
+
+    CartResponse:
+      type: object
+      description: >
+        Wire shape for a cart, returned by every cart endpoint. `subtotal` is a display convenience
+        only (sum of line totals, same currency; `null` when the cart is empty) — it is NOT
+        authoritative for checkout pricing; checkout re-prices from live catalog/pricing before
+        payment.
+      properties:
+        id: { type: string, format: uuid }
+        status:
+          type: string
+          enum: [ACTIVE, MERGED, ORDERED, ABANDONED]
+          description: Always ACTIVE in practice for a cart returned by these endpoints (only ACTIVE carts are ever resolved as "my cart").
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/CartLineResponse" }
+        subtotal:
+          allOf: [{ $ref: "#/components/schemas/Money" }]
+          nullable: true
+
+    AddItemRequest:
+      type: object
+      required: [productId, quantity]
+      properties:
+        productId:
+          type: string
+          format: uuid
+          description: >
+            Validated at the boundary with a canonical UUID pattern (8-4-4-4-12 hex groups) — see
+            the fixed-gap note in the file-level description.
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        quantity: { type: integer, minimum: 1, maximum: 99 }
+
+    UpdateLineQuantityRequest:
+      type: object
+      required: [quantity]
+      properties:
+        quantity: { type: integer, minimum: 1, maximum: 99 }
+
+    ProblemDetail:
+      type: object
+      description: RFC 9457 Problem Details (api-guidelines.md §3.1)
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
