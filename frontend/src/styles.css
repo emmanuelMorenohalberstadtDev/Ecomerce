@@ -166,6 +166,34 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  /* Ambient brand mesh — soft, low-opacity color blobs fixed behind all content, built only from
+     the brand's own palette (gold, crema, negro) so it reads as "warm, tailored studio light",
+     never a generic SaaS gradient. Every real surface (header, cards, panels) still paints its
+     own solid --color-surface(-elevated/-sunken), so text contrast is unaffected — this only
+     shows through in page gutters and the gaps between cards/sections. */
+  background-image:
+    radial-gradient(
+      1000px 620px at 10% -10%,
+      color-mix(in srgb, var(--color-accent-gold) 14%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      900px 600px at 100% 0%,
+      color-mix(in srgb, var(--color-surface-elevated) 70%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      820px 540px at 90% 100%,
+      color-mix(in srgb, var(--color-accent-gold) 10%, transparent),
+      transparent 58%
+    ),
+    radial-gradient(
+      760px 520px at 0% 100%,
+      color-mix(in srgb, var(--color-brand) 6%, transparent),
+      transparent 62%
+    );
+  background-attachment: fixed;
+  background-repeat: no-repeat;
 }
 
 /* Headlines/campaign moments use the serif; everything functional stays on the sans (brief:
