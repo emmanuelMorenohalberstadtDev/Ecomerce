@@ -36,7 +36,7 @@ import { SealComponent } from '../../../../shared/ui/seal/seal.component';
     </section>
 
     <!-- NUESTRA ESENCIA -->
-    <section class="bg-surface-elevated">
+    <section class="bg-brand-mesh">
       <div class="mx-auto max-w-3xl px-[var(--spacing-inline-lg)] py-[var(--spacing-stack-2xl)] text-center">
         <p class="text-body-sm uppercase tracking-[0.2em] text-accent-gold">Identidad</p>
         <h2 class="mt-[var(--spacing-stack-xs)] text-h2 text-on-surface">Nuestra esencia</h2>
@@ -62,10 +62,10 @@ import { SealComponent } from '../../../../shared/ui/seal/seal.component';
     </section>
 
     <!-- PILARES -->
-    <section class="mx-auto max-w-5xl px-[var(--spacing-inline-lg)] py-[var(--spacing-stack-2xl)]">
-      <div class="grid grid-cols-2 gap-[var(--spacing-stack-md)] md:grid-cols-4">
+    <section class="bg-brand-mesh px-[var(--spacing-inline-lg)] py-[var(--spacing-stack-2xl)]">
+      <div class="mx-auto grid max-w-5xl grid-cols-2 gap-[var(--spacing-stack-md)] md:grid-cols-4">
         @for (pillar of pillars; track pillar.label) {
-          <div class="border border-outline p-[var(--spacing-stack-lg)] text-center">
+          <div class="border border-outline bg-surface p-[var(--spacing-stack-lg)] text-center">
             <app-brand-icon [name]="pillar.icon" [size]="32" class="mx-auto text-accent-gold" />
             <p class="mt-[var(--spacing-inline-sm)] text-body-sm uppercase tracking-[0.1em] text-on-surface">
               {{ pillar.label }}
@@ -85,8 +85,8 @@ import { SealComponent } from '../../../../shared/ui/seal/seal.component';
     </section>
 
     <!-- VALORES -->
-    <section class="mx-auto max-w-5xl px-[var(--spacing-inline-lg)] py-[var(--spacing-stack-xl)]">
-      <div class="grid gap-[var(--spacing-stack-md)] text-center sm:grid-cols-2 lg:grid-cols-4">
+    <section class="bg-brand-mesh px-[var(--spacing-inline-lg)] py-[var(--spacing-stack-xl)]">
+      <div class="mx-auto grid max-w-5xl gap-[var(--spacing-stack-md)] text-center sm:grid-cols-2 lg:grid-cols-4">
         @for (value of values; track value.label) {
           <div class="flex flex-col items-center gap-[var(--spacing-inline-xs)]">
             <app-brand-icon [name]="value.icon" [size]="24" class="text-accent-gold" />
@@ -97,7 +97,7 @@ import { SealComponent } from '../../../../shared/ui/seal/seal.component';
     </section>
 
     <!-- CIERRE -->
-    <section class="bg-surface-elevated py-[var(--spacing-stack-xl)] text-center">
+    <section class="bg-brand-mesh py-[var(--spacing-stack-xl)] text-center">
       <p class="text-h3 uppercase tracking-[0.08em] text-on-surface">Descubrí la colección</p>
       <a
         routerLink="/catalog"

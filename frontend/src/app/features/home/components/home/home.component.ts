@@ -58,7 +58,7 @@ const FEATURED_COUNT = 8;
     </section>
 
     <!-- NUESTRA ESENCIA -->
-    <section class="bg-surface-elevated">
+    <section class="bg-brand-mesh">
       <div class="mx-auto grid max-w-6xl gap-[var(--spacing-stack-lg)] px-[var(--spacing-inline-lg)] py-[var(--spacing-stack-2xl)] md:grid-cols-2 md:gap-[var(--spacing-stack-xl)]">
         <div>
           <p class="text-body-sm uppercase tracking-[0.2em] text-accent-gold">Identidad</p>
@@ -81,7 +81,7 @@ const FEATURED_COUNT = 8;
 
         <div class="grid grid-cols-2 gap-[var(--spacing-stack-md)]">
           @for (pillar of pillars; track pillar.label) {
-            <div class="border border-outline p-[var(--spacing-stack-md)] text-center">
+            <div class="border border-outline bg-surface p-[var(--spacing-stack-md)] text-center">
               <app-brand-icon [name]="pillar.icon" [size]="26" class="mx-auto text-accent-gold" />
               <p class="mt-[var(--spacing-inline-sm)] text-body-sm uppercase tracking-[0.1em] text-on-surface">
                 {{ pillar.label }}

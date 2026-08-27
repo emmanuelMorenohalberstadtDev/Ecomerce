@@ -160,40 +160,53 @@ body {
   margin: 0;
 }
 
+:root {
+  /* Ambient brand mesh — soft color blobs built only from the brand's own palette (gold, crema,
+     negro) so it reads as "warm, tailored studio light", never a generic SaaS gradient. Shared
+     between `body` (shows in page gutters) and `.bg-brand-mesh` (an explicit, guaranteed-visible
+     placement for sections that otherwise paint their own full-bleed solid background and would
+     never expose body's own — e.g. HALBERSTADT's editorial full-width section layout). Every real
+     card/panel on top still paints its own solid --color-surface(-elevated/-sunken), so text
+     contrast is never affected either way. */
+  --brand-mesh-image: radial-gradient(
+      1100px 680px at 8% -12%,
+      color-mix(in srgb, var(--color-accent-gold) 22%, transparent),
+      transparent 58%
+    ),
+    radial-gradient(
+      950px 640px at 100% -5%,
+      color-mix(in srgb, var(--color-accent-gold) 16%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      900px 600px at 92% 105%,
+      color-mix(in srgb, var(--color-accent-gold) 18%, transparent),
+      transparent 58%
+    ),
+    radial-gradient(
+      820px 560px at -5% 100%,
+      color-mix(in srgb, var(--color-brand) 10%, transparent),
+      transparent 60%
+    );
+}
+
 body {
   background-color: var(--color-surface);
   color: var(--color-on-surface);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  /* Ambient brand mesh — soft, low-opacity color blobs fixed behind all content, built only from
-     the brand's own palette (gold, crema, negro) so it reads as "warm, tailored studio light",
-     never a generic SaaS gradient. Every real surface (header, cards, panels) still paints its
-     own solid --color-surface(-elevated/-sunken), so text contrast is unaffected — this only
-     shows through in page gutters and the gaps between cards/sections. */
-  background-image:
-    radial-gradient(
-      1000px 620px at 10% -10%,
-      color-mix(in srgb, var(--color-accent-gold) 14%, transparent),
-      transparent 60%
-    ),
-    radial-gradient(
-      900px 600px at 100% 0%,
-      color-mix(in srgb, var(--color-surface-elevated) 70%, transparent),
-      transparent 55%
-    ),
-    radial-gradient(
-      820px 540px at 90% 100%,
-      color-mix(in srgb, var(--color-accent-gold) 10%, transparent),
-      transparent 58%
-    ),
-    radial-gradient(
-      760px 520px at 0% 100%,
-      color-mix(in srgb, var(--color-brand) 6%, transparent),
-      transparent 62%
-    );
+  background-image: var(--brand-mesh-image);
   background-attachment: fixed;
   background-repeat: no-repeat;
+}
+
+/* Explicit placement of the brand mesh for full-bleed sections that paint their own background
+   (see --brand-mesh-image comment above) — guarantees the effect is visible on every page, not
+   only wherever body happens to peek through. */
+.bg-brand-mesh {
+  background-color: var(--color-surface-elevated);
+  background-image: var(--brand-mesh-image);
 }
 
 /* Headlines/campaign moments use the serif; everything functional stays on the sans (brief:
