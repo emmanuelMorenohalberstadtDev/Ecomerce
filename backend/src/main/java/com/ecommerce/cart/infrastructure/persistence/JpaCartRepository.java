@@ -15,8 +15,11 @@ import com.ecommerce.shared.quantity.Quantity;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * JPA adapter implementing the domain's {@link CartRepository} port.
@@ -55,6 +58,7 @@ public class JpaCartRepository implements CartRepository {
     @Override
     public Cart save(Cart cart) {
         long nextVersion = cart.getVersion();
+        Map<UUID, Long> existingItemIds = Map.of();
         if (springDataCartDao.existsById(cart.getId().value())) {
             int updated = springDataCartDao.bumpVersionIfMatches(cart.getId().value(), cart.getVersion());
             if (updated == 0) {
@@ -62,10 +66,21 @@ public class JpaCartRepository implements CartRepository {
                         "Cart " + cart.getId() + " was modified concurrently; reload and retry", null);
             }
             nextVersion = cart.getVersion() + 1;
+            // bumpVersionIfMatches clears the persistence context (clearAutomatically = true), so this
+            // is a fresh read of each line's true current identity, keyed by product — see toEntity's
+            // javadoc for why re-attaching these ids matters.
+            existingItemIds = springDataCartDao.findByIdFetchItems(cart.getId().value())
+                    .map(JpaCartRepository::indexItemIdsByProductId)
+                    .orElseGet(Map::of);
         }
-        CartJpaEntity entity = toEntity(cart, nextVersion);
+        CartJpaEntity entity = toEntity(cart, nextVersion, existingItemIds);
         CartJpaEntity saved = springDataCartDao.saveAndFlush(entity);
         return toDomain(saved);
+    }
+
+    private static Map<UUID, Long> indexItemIdsByProductId(CartJpaEntity entity) {
+        return entity.getItems().stream()
+                .collect(Collectors.toMap(CartItemJpaEntity::getProductId, CartItemJpaEntity::getId));
     }
 
     @Override
@@ -87,7 +102,18 @@ public class JpaCartRepository implements CartRepository {
     // Private mapping helpers
     // -------------------------------------------------------------------------
 
-    private CartJpaEntity toEntity(Cart cart, long version) {
+    /**
+     * Builds a detached {@link CartJpaEntity} graph from current domain state for {@code merge()}.
+     *
+     * <p>{@code existingItemIds} (product id → {@code cart_items.id}) must carry every line
+     * already persisted for this cart, so each rebuilt {@link CartItemJpaEntity} that corresponds
+     * to one re-attaches its real identity instead of leaving {@code id == null}. Without this,
+     * {@code merge()} cannot recognize an already-persisted line as anything but transient, so it
+     * schedules a second {@code INSERT} for it — colliding with {@code uq_cart_items_cart_product}
+     * — instead of the intended {@code UPDATE}, on every save that both keeps an existing line and
+     * adds/changes another (i.e. any cart with more than one line).
+     */
+    private CartJpaEntity toEntity(Cart cart, long version, Map<UUID, Long> existingItemIds) {
         Instant now = clock.instant();
         CartJpaEntity entity = new CartJpaEntity(
                 cart.getId().value(),
@@ -99,6 +125,7 @@ public class JpaCartRepository implements CartRepository {
         );
         List<CartItemJpaEntity> items = cart.getLines().stream()
                 .map(line -> new CartItemJpaEntity(
+                        existingItemIds.get(line.productId().value()),
                         entity,
                         line.productId().value(),
                         line.snapshot().name(),

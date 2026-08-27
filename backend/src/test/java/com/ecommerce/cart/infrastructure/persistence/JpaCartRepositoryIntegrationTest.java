@@ -127,6 +127,36 @@ class JpaCartRepositoryIntegrationTest extends PostgresIntegrationTestBase {
         assertThat(line.snapshot().unitPrice().amount()).isEqualByComparingTo("19.99");
     }
 
+    /**
+     * Regression test for a bug where {@code JpaCartRepository#toEntity} rebuilt every line
+     * (including already-persisted ones) as a brand-new {@code CartItemJpaEntity} with
+     * {@code id == null}. {@code merge()} could then not recognize the already-persisted line, so
+     * it scheduled a second {@code INSERT} for it — colliding with
+     * {@code uq_cart_items_cart_product} before the (correctly superfluous) orphan-removal ran —
+     * on every save that both kept an existing line and added another. Reproduced by two
+     * sequential single-item {@code addItem}+{@code save} calls against the same cart, exactly
+     * what {@code AddItemUseCase} does on a second "add to cart" click for a different product.
+     */
+    @Test
+    void shouldPersistBothLines_whenAddingASecondDistinctProductToAnExistingCart() {
+        ProductId productA = newSavedProduct("Product A", "10.00");
+        ProductId productB = newSavedProduct("Product B", "20.00");
+        Cart cart = Cart.createCustomerCart(newSavedCustomer());
+        cart.addItem(productA, new ProductSnapshot("Product A", new Money(new BigDecimal("10.00"), "USD")),
+                Quantity.of(1), NOW);
+        Cart afterFirstAdd = cartRepository.save(cart);
+
+        afterFirstAdd.addItem(productB, new ProductSnapshot("Product B", new Money(new BigDecimal("20.00"), "USD")),
+                Quantity.of(1), NOW);
+        Cart afterSecondAdd = cartRepository.save(afterFirstAdd);
+
+        Optional<Cart> reloaded = cartRepository.findById(afterSecondAdd.getId());
+        assertThat(reloaded).isPresent();
+        assertThat(reloaded.get().getLines())
+                .extracting(line -> line.productId().value())
+                .containsExactlyInAnyOrder(productA.value(), productB.value());
+    }
+
     @Test
     void findById_returnsEmpty_whenCartDoesNotExist() {
         Optional<Cart> found = cartRepository.findById(CartId.generate());

@@ -68,6 +68,18 @@ public class CartItemJpaEntity {
 
     public CartItemJpaEntity(CartJpaEntity cart, UUID productId, String productName, BigDecimal unitPrice,
                              String currency, int quantity, boolean unavailable, Instant createdAt) {
+        this(null, cart, productId, productName, unitPrice, currency, quantity, unavailable, createdAt);
+    }
+
+    /**
+     * Full constructor accepting an existing identity — used by {@code JpaCartRepository#toEntity}
+     * to re-attach a line that already has a persisted row (matched by {@code productId}) so that
+     * {@code merge()} performs an UPDATE instead of attempting a second INSERT that would collide
+     * with {@code uq_cart_items_cart_product}. Pass {@code id = null} for a genuinely new line.
+     */
+    public CartItemJpaEntity(Long id, CartJpaEntity cart, UUID productId, String productName, BigDecimal unitPrice,
+                             String currency, int quantity, boolean unavailable, Instant createdAt) {
+        this.id = id;
         this.cart = cart;
         this.productId = productId;
         this.productName = productName;

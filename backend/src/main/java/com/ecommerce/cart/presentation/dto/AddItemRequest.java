@@ -9,7 +9,9 @@ import jakarta.validation.constraints.Pattern;
 public record AddItemRequest(
 
         @NotBlank(message = "productId must not be blank")
-        @Pattern(regexp = "^[0-9a-fA-F-]{36}$", message = "productId must be a valid UUID")
+        @Pattern(
+                regexp = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+                message = "productId must be a valid UUID")
         String productId,
 
         @Min(value = 1, message = "quantity must be at least 1")

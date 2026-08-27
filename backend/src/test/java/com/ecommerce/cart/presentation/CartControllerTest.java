@@ -207,4 +207,31 @@ class CartControllerTest {
                         .content(body))
                 .andExpect(status().isBadRequest());
     }
+
+    /**
+     * Regression test for the second bug flagged in {@code cart-openapi.yaml}: the old
+     * {@code @Pattern(regexp = "^[0-9a-fA-F-]{36}$")} on {@code AddItemRequest.productId} accepted
+     * any 36-character string of hex digits and/or dashes in any arrangement — including a value
+     * like 36 dashes, which is not a well-formed UUID. Such a value used to slip past Bean
+     * Validation and blow up {@code ProductId.of(...)} -> {@code UUID.fromString(...)} with a
+     * plain {@code IllegalArgumentException}, which {@code ApiExceptionHandler} has no specific
+     * handler for, yielding HTTP 500 instead of a clean 400. The tightened canonical-UUID regex
+     * must reject this value at the boundary.
+     */
+    @Test
+    @WithMockUser
+    void addItem_returns400NotInternalServerError_whenProductIdMatchesOldLoosePatternButIsNotAValidUuid() throws Exception {
+        // 36 characters, all in [0-9a-fA-F-] (satisfies the old loose pattern), but not a valid
+        // UUID shape (no 8-4-4-4-12 hex grouping).
+        String notAUuidButOldPatternMatches = "-".repeat(36);
+        String body = """
+                {"productId":"%s","quantity":1}
+                """.formatted(notAUuidButOldPatternMatches);
+
+        mockMvc.perform(post("/api/v1/carts/me/items")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("https://api.ecommerce.dev/problems/validation-error"));
+    }
 }

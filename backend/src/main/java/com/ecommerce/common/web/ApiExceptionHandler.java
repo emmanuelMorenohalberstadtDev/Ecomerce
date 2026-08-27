@@ -14,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.context.MessageSourceResolvable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -247,6 +248,39 @@ public class ApiExceptionHandler {
         pd.setInstance(URI.create(request.getRequestURI()));
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(pd);
+    }
+
+    // -------------------------------------------------------------------------
+    // Authorization (Spring Security) — 403, same Problem Details shape as the
+    // filter-chain accessDeniedHandler
+    // -------------------------------------------------------------------------
+
+    /**
+     * A caller authenticated but lacking the required role/authority for the operation →
+     * HTTP 403, in the same Problem Details shape as the servlet-filter-level
+     * {@code accessDeniedHandler} configured in {@code AuthSecurityConfiguration}.
+     *
+     * <p>Not every {@link AccessDeniedException} is thrown at the {@code AuthorizationFilter}
+     * layer (route-level {@code hasRole(...)} rules, e.g. {@code /admin/**}), where the
+     * filter-chain {@code accessDeniedHandler} catches it directly. Method security
+     * ({@code @PreAuthorize}) on a use case invoked from inside a controller method body throws
+     * this exception <em>during</em> {@code DispatcherServlet} dispatch — it is resolved by Spring
+     * MVC's {@code ExceptionHandlerExceptionResolver} (i.e. by this class) before the
+     * servlet-filter-level handler ever gets a chance to see it. Without this handler, such a
+     * rejection fell through to the catch-all below and returned 500 instead of 403 (e.g. cart's
+     * {@code @PreAuthorize("!hasRole('ADMIN')")} on every cart use case).
+     */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ProblemDetail> handleAccessDenied(
+            AccessDeniedException ex, HttpServletRequest request) {
+        // WARN with no stack trace — expected authorization outcome, not an error
+        log.warn("Access denied on {} {}", request.getMethod(), request.getRequestURI());
+        ProblemDetail pd = ProblemDetail.forStatus(HttpStatus.FORBIDDEN);
+        pd.setType(URI.create(PROBLEMS_BASE + "forbidden"));
+        pd.setTitle("Forbidden");
+        pd.setDetail("Insufficient permissions");
+        pd.setInstance(URI.create(request.getRequestURI()));
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(pd);
     }
 
     // -------------------------------------------------------------------------
