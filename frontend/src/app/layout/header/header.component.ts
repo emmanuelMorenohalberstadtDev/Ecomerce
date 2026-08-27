@@ -2,7 +2,9 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { RouterLink } from '@angular/router';
 import { AuthApiService } from '../../core/auth/auth-api.service';
 import { SessionStore } from '../../core/auth/session-store';
+import { CartStore } from '../../core/cart/cart-store';
 import { ButtonComponent } from '../../shared/ui/button/button.component';
+import { CartBadgeComponent } from './cart-badge/cart-badge.component';
 
 /**
  * §8 Header — session-aware. Renders guest state at first paint always (never blocks on
@@ -11,12 +13,15 @@ import { ButtonComponent } from '../../shared/ui/button/button.component';
  * announcement for this specific transition (a static DOM content swap only).
  *
  * Logout never optimistically flips to guest before the server confirms (ST-107 AC-3): the
- * `clearSession()` call happens only in the success callback.
+ * `clearSession()` call happens only in the success callback. `CartStore.reset()` is called in the
+ * same callback so the previous account's cart never remains visible to whoever uses the tab next
+ * on a shared device (security review finding on ADR-0007's cart store — logout has no symmetric
+ * counterpart to login's `CartStore.load()` otherwise).
  */
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [RouterLink, ButtonComponent],
+  imports: [RouterLink, ButtonComponent, CartBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header
@@ -27,6 +32,8 @@ import { ButtonComponent } from '../../shared/ui/button/button.component';
       </a>
 
       <div class="flex items-center gap-[--spacing-inline-md]">
+        <app-cart-badge />
+
         @if (session.isAuthenticated()) {
           @if (session.email(); as email) {
             <span
@@ -62,6 +69,7 @@ import { ButtonComponent } from '../../shared/ui/button/button.component';
 export class HeaderComponent {
   protected readonly session = inject(SessionStore);
   private readonly authApi = inject(AuthApiService);
+  private readonly cartStore = inject(CartStore);
 
   protected readonly loggingOut = signal(false);
   protected readonly logoutError = signal(false);
@@ -73,6 +81,7 @@ export class HeaderComponent {
       next: () => {
         this.loggingOut.set(false);
         this.session.clearSession();
+        this.cartStore.reset();
       },
       error: () => {
         this.loggingOut.set(false);

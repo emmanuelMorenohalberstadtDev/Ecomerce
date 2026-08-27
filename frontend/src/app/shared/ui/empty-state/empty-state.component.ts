@@ -4,6 +4,9 @@ import { ButtonComponent } from '../button/button.component';
 /**
  * §9.2 EmptyState — copy-agnostic (title/body/optional action), distinct from error. Renders as a
  * normal content region with a real `<h2>` (matches surrounding hierarchy), not decorative-only.
+ * `tabindex="-1"` on the heading is additive (no consumer currently focuses it) — it lets a
+ * caller move focus here programmatically (e.g. `CartViewComponent` after the last line is
+ * removed, component-specs-cart.md §7) without changing this component's own default behavior.
  */
 @Component({
   selector: 'app-empty-state',
@@ -13,7 +16,7 @@ import { ButtonComponent } from '../button/button.component';
   template: `
     <div class="flex flex-col items-center gap-[--spacing-stack-sm] py-[--spacing-stack-lg] text-center">
       <span aria-hidden="true" class="text-4xl text-on-surface-muted">&#9723;</span>
-      <h2 class="text-h3 text-on-surface">{{ title() }}</h2>
+      <h2 tabindex="-1" class="text-h3 text-on-surface outline-none">{{ title() }}</h2>
       <p class="max-w-prose text-body text-on-surface-muted">{{ body() }}</p>
       @if (actionLabel(); as label) {
         <app-button intent="secondary" [testId]="testId()" (buttonClick)="action.emit()">

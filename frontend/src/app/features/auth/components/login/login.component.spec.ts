@@ -33,6 +33,14 @@ async function settle(harness: RouterTestingHarness): Promise<void> {
   }
 }
 
+/** ADR-0007 decision 3: a successful login fires `CartStore.load()` (`GET /carts/me`)
+ * fire-and-forget, right after `setSession(...)`. Every test that flushes a successful login
+ * response must also settle this request or `httpMock.verify()` fails. Flushing 404 (no cart) is
+ * the simplest valid response `CartStore.load()` collapses into its empty state. */
+function flushPostLoginCartLoad(httpMock: HttpTestingController): void {
+  httpMock.expectOne('/api/v1/carts/me').flush(null, { status: 404, statusText: 'Not Found' });
+}
+
 /** Clicks the real "Log in" submit button, exercising the actual DOM submit path. */
 function clickSubmit(harness: RouterTestingHarness): void {
   harness.routeNativeElement!.querySelector<HTMLButtonElement>('[data-testid="login-submit-button"]')!.click();
@@ -64,6 +72,7 @@ describe('LoginComponent', () => {
     const req = httpMock.expectOne('/api/v1/auth/login');
     expect(req.request.body).toEqual({ email: 'a@b.com', password: 'password123' });
     req.flush({ accessToken: makeAccessToken() });
+    flushPostLoginCartLoad(httpMock);
     await settle(harness);
 
     expect(TestBed.inject(SessionStore).isAuthenticated()).toBe(true);
@@ -78,6 +87,7 @@ describe('LoginComponent', () => {
     const req = httpMock.expectOne('/api/v1/auth/login');
     expect(req.request.body).toEqual({ email: 'shopper@example.test', password: 'ShopperDemoPass123!' });
     req.flush({ accessToken: makeAccessToken() });
+    flushPostLoginCartLoad(httpMock);
     await settle(harness);
 
     const sessionStore = TestBed.inject(SessionStore);
@@ -183,6 +193,7 @@ describe('LoginComponent', () => {
     const retryReq = httpMock.expectOne('/api/v1/auth/login');
     expect(retryReq.request.body).toEqual({ email: 'a@b.com', password: 'password123' });
     retryReq.flush({ accessToken: makeAccessToken() });
+    flushPostLoginCartLoad(httpMock);
     await settle(harness);
 
     expect(TestBed.inject(SessionStore).isAuthenticated()).toBe(true);
@@ -200,6 +211,7 @@ describe('LoginComponent', () => {
     expect(submitBtn.disabled).toBe(true);
 
     httpMock.expectOne('/api/v1/auth/login').flush({ accessToken: makeAccessToken() });
+    flushPostLoginCartLoad(httpMock);
     await settle(harness);
   });
 
@@ -210,5 +222,21 @@ describe('LoginComponent', () => {
 
     const heading = harness.routeNativeElement!.querySelector('h1');
     expect(document.activeElement).toBe(heading);
+  });
+
+  it('ADR-0007/ST-208: a successful login triggers GET /carts/me (CartStore.load()) so the merge is picked up promptly', async () => {
+    const harness = await createHarness();
+    httpMock = TestBed.inject(HttpTestingController);
+    fillForm(harness, 'a@b.com', 'password123');
+
+    clickSubmit(harness);
+    httpMock.expectOne('/api/v1/auth/login').flush({ accessToken: makeAccessToken() });
+    await settle(harness);
+
+    const cartRequest = httpMock.expectOne('/api/v1/carts/me');
+    cartRequest.flush(null, { status: 404, statusText: 'Not Found' });
+    await settle(harness);
+
+    expect(cartRequest.request.method).toBe('GET');
   });
 });

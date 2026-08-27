@@ -12,20 +12,33 @@ import { makeAccessToken } from '../../testing/fake-jwt';
  * state after `flush()`/`whenStable()` would NOT prove non-blocking first paint, so every
  * assertion in the primary case below happens BEFORE the outstanding `/auth/refresh` request is
  * flushed.
+ *
+ * Since `appConfig.providers` is the real, full provider set, it also registers ADR-0007's
+ * `CartBootstrapService` initializer — creating the environment injector now starts a second,
+ * independent request (`GET /carts/me`) alongside `/auth/refresh`. Every test below must also
+ * flush that request or `httpMock.verify()` fails; `flushCartBootstrap()` does so with a plain
+ * 404 (no cart), the simplest valid response `CartStore.load()` collapses to its empty state.
  */
 describe('ADR-0006 TC-ADR6-1: bootstrap never blocks first paint', () => {
+  let httpMock: HttpTestingController;
+
   beforeEach(() => {
     TestBed.configureTestingModule({
       // The exact provider set the real app boots with (provideHttpClient + interceptors +
-      // router + the ENVIRONMENT_INITIALIZER that calls restoreSession()) — plus the HTTP
-      // testing backend swapped in so no real network call ever happens.
+      // router + the ENVIRONMENT_INITIALIZERs that call restoreSession()/restoreCart()) — plus
+      // the HTTP testing backend swapped in so no real network call ever happens.
       providers: [...appConfig.providers, provideHttpClientTesting()],
     });
+    httpMock = TestBed.inject(HttpTestingController);
   });
 
   afterEach(() => {
-    TestBed.inject(HttpTestingController).verify();
+    httpMock.verify();
   });
+
+  function flushCartBootstrap(): void {
+    httpMock.expectOne('/api/v1/carts/me').flush(null, { status: 404, statusText: 'Not Found' });
+  }
 
   it('starts POST /auth/refresh synchronously at environment-injector creation without awaiting it, leaving the store guest and rendering guest DOM before any flush', () => {
     // Forces creation of the environment injector: ENVIRONMENT_INITIALIZER multi-providers run
@@ -54,6 +67,7 @@ describe('ADR-0006 TC-ADR6-1: bootstrap never blocks first paint', () => {
 
     // Now flush — only after every guest-state assertion above has already held.
     pendingRequest.flush({ accessToken: makeAccessToken({ sub: 'user-1' }) });
+    flushCartBootstrap();
   });
 
   it('secondary: on a 200 refresh response, SessionStore swaps to authenticated in place (no intermediate loading node)', () => {
@@ -64,6 +78,7 @@ describe('ADR-0006 TC-ADR6-1: bootstrap never blocks first paint', () => {
     fixture.detectChanges();
 
     httpMock.expectOne('/api/v1/auth/refresh').flush({ accessToken: makeAccessToken({ sub: 'user-1' }) });
+    flushCartBootstrap();
     fixture.detectChanges();
 
     expect(sessionStore.isAuthenticated()).toBe(true);
@@ -87,6 +102,7 @@ describe('ADR-0006 TC-ADR6-1: bootstrap never blocks first paint', () => {
     expect(() => {
       httpMock.expectOne('/api/v1/auth/refresh').flush(null, { status: 401, statusText: 'Unauthorized' });
     }).not.toThrow();
+    flushCartBootstrap();
 
     expect(sessionStore.isAuthenticated()).toBe(false);
   });
@@ -98,6 +114,7 @@ describe('ADR-0006 TC-ADR6-1: bootstrap never blocks first paint', () => {
     expect(() => {
       httpMock.expectOne('/api/v1/auth/refresh').error(new ProgressEvent('network error'), { status: 0 });
     }).not.toThrow();
+    flushCartBootstrap();
 
     expect(sessionStore.isAuthenticated()).toBe(false);
   });

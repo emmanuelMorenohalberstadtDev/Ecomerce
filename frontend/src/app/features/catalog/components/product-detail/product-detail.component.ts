@@ -6,14 +6,17 @@ import {
   afterNextRender,
   computed,
   inject,
+  linkedSignal,
   viewChild,
 } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { asApiError } from '../../../../core/api/api-error.model';
+import { AddToCartButtonComponent } from '../../../../shared/ui/add-to-cart-button/add-to-cart-button.component';
 import { ErrorRetryPanelComponent } from '../../../../shared/ui/error-retry-panel/error-retry-panel.component';
 import { PriceComponent } from '../../../../shared/ui/price/price.component';
+import { QuantityStepperComponent } from '../../../../shared/ui/quantity-stepper/quantity-stepper.component';
 import { SkeletonComponent } from '../../../../shared/ui/skeleton/skeleton.component';
 import { CategoryApiService } from '../../services/category-api.service';
 import { ProductApiService } from '../../services/product-api.service';
@@ -31,7 +34,15 @@ import { ProductApiService } from '../../services/product-api.service';
 @Component({
   selector: 'app-product-detail',
   standalone: true,
-  imports: [NgOptimizedImage, RouterLink, PriceComponent, SkeletonComponent, ErrorRetryPanelComponent],
+  imports: [
+    NgOptimizedImage,
+    RouterLink,
+    PriceComponent,
+    SkeletonComponent,
+    ErrorRetryPanelComponent,
+    QuantityStepperComponent,
+    AddToCartButtonComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mx-auto max-w-5xl px-[--spacing-inline-md] py-[--spacing-stack-md]">
@@ -117,6 +128,21 @@ import { ProductApiService } from '../../services/product-api.service';
               }
             </div>
 
+            <div class="mt-[--spacing-stack-sm] flex flex-col gap-[--spacing-stack-sm] md:flex-row md:items-start md:gap-[--spacing-inline-md]">
+              <app-quantity-stepper
+                [productName]="product.name"
+                [value]="selectedQuantity()"
+                testId="product-detail-quantity"
+                (committed)="selectedQuantity.set($event)"
+              />
+              <app-add-to-cart-button
+                [productId]="product.id"
+                [productName]="product.name"
+                [quantity]="selectedQuantity()"
+                testId="product-detail-add-to-cart"
+              />
+            </div>
+
             <h2 class="mt-[--spacing-stack-sm] text-h3 text-on-surface">Description</h2>
             <p class="mt-[--spacing-inline-xs] text-body-lg text-on-surface">
               {{ product.description || 'No description available.' }}
@@ -171,6 +197,15 @@ export class ProductDetailComponent {
   protected readonly isOutOfStock = computed(
     () => this.productResource.hasValue() && this.productResource.value().available === false,
   );
+
+  /** ST-202 AC-1/AC-2: default 1, resets when the product changes (`linkedSignal` per
+   * frontend-architecture.md §2's "state that resets with its source" rule) — never persisted
+   * across a navigation to a different product's detail page. Purely a pending, un-submitted
+   * selection; nothing is sent to the server until "Add to cart" is pressed. */
+  protected readonly selectedQuantity = linkedSignal<number>(() => {
+    this.productId();
+    return 1;
+  });
 
   protected readonly headingText = computed(() => {
     if (this.isNotFound()) {

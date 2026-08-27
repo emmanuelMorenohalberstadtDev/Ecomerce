@@ -13,6 +13,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { asApiError } from '../../../../core/api/api-error.model';
 import { AuthApiService } from '../../../../core/auth/auth-api.service';
 import { SessionStore } from '../../../../core/auth/session-store';
+import { CartStore } from '../../../../core/cart/cart-store';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { ErrorRetryPanelComponent } from '../../../../shared/ui/error-retry-panel/error-retry-panel.component';
 import { FieldComponent } from '../../../../shared/ui/field/field.component';
@@ -90,6 +91,7 @@ import { FieldComponent } from '../../../../shared/ui/field/field.component';
 export class LoginComponent {
   private readonly authApi = inject(AuthApiService);
   private readonly sessionStore = inject(SessionStore);
+  private readonly cartStore = inject(CartStore);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly fb = inject(NonNullableFormBuilder);
@@ -133,6 +135,11 @@ export class LoginComponent {
       next: (response) => {
         this.submitting.set(false);
         this.sessionStore.setSession(response.accessToken, email);
+        // ADR-0007 decision 3 (ST-208): fire-and-forget, same as CartBootstrapService's own call —
+        // login must not wait for the guest→customer merge to resolve. CartStore.load()'s
+        // write-through means the badge/cart view pick up the merged result as soon as the
+        // response lands, with no interim "0/unknown" flash.
+        this.cartStore.load();
         const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') ?? '/catalog';
         this.router.navigateByUrl(returnUrl);
       },

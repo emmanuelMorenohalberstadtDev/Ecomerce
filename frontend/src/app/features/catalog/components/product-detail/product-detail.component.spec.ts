@@ -208,4 +208,62 @@ describe('ProductDetailComponent', () => {
   });
 
   // ST-102 AC-4 (out-of-stock) is intentionally NOT tested — product-owner-descoped, per the plan.
+
+  // ── ST-202: quantity selector + Add-to-cart ────────────────────────────────────────────────
+
+  it('ST-202 AC-1: the quantity selector defaults to 1 and Add to cart posts that default', async () => {
+    const harness = await createHarness('p-1');
+    httpMock = TestBed.inject(HttpTestingController);
+    expectProductRequest('p-1').flush(makeProduct({ id: 'p-1', categoryId: 'cat-1' }));
+    await settle(harness);
+    expectCategoryRequest('cat-1').flush(makeCategory({ id: 'cat-1' }));
+    await settle(harness);
+
+    const qtyInput = harness.routeNativeElement!.querySelector<HTMLInputElement>(
+      '[data-testid="product-detail-quantity-input"]',
+    )!;
+    expect(qtyInput.value).toBe('1');
+
+    harness.routeNativeElement!
+      .querySelector<HTMLButtonElement>('[data-testid="product-detail-add-to-cart"]')!
+      .click();
+    await settle(harness);
+
+    const req = httpMock.expectOne('/api/v1/carts/me/items');
+    expect(req.request.body).toEqual({ productId: 'p-1', quantity: 1 });
+    req.flush({ id: 'c1', status: 'ACTIVE', items: [], subtotal: null });
+  });
+
+  it('ST-202 AC-2: incrementing the stepper before adding posts the chosen quantity', async () => {
+    const harness = await createHarness('p-1');
+    httpMock = TestBed.inject(HttpTestingController);
+    expectProductRequest('p-1').flush(makeProduct({ id: 'p-1', categoryId: 'cat-1' }));
+    await settle(harness);
+    expectCategoryRequest('cat-1').flush(makeCategory({ id: 'cat-1' }));
+    await settle(harness);
+
+    harness.routeNativeElement!
+      .querySelector<HTMLButtonElement>('[data-testid="product-detail-quantity-increment"]')!
+      .click();
+    // A change-detection flush between clicks is required here: the stepper reads its current
+    // value from the `[value]` input binding (never mutates its own state — see
+    // QuantityStepperComponent's "controlled component" contract), which only reflects the
+    // parent's updated `selectedQuantity` signal after CD re-evaluates the template — exactly
+    // what a real click event triggers via zone.js in the browser, unlike two back-to-back
+    // synthetic `.click()` calls with no intervening tick.
+    await settle(harness);
+    harness.routeNativeElement!
+      .querySelector<HTMLButtonElement>('[data-testid="product-detail-quantity-increment"]')!
+      .click();
+    await settle(harness);
+
+    harness.routeNativeElement!
+      .querySelector<HTMLButtonElement>('[data-testid="product-detail-add-to-cart"]')!
+      .click();
+    await settle(harness);
+
+    const req = httpMock.expectOne('/api/v1/carts/me/items');
+    expect(req.request.body).toEqual({ productId: 'p-1', quantity: 3 });
+    req.flush({ id: 'c1', status: 'ACTIVE', items: [], subtotal: null });
+  });
 });

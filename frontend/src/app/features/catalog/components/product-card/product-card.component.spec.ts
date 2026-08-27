@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Component } from '@angular/core';
@@ -16,7 +18,9 @@ class HostComponent {
 
 describe('ProductCardComponent', () => {
   function setup(product: Product) {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
     const fixture = TestBed.createComponent(HostComponent);
     fixture.componentInstance.product = product;
     fixture.detectChanges();
@@ -55,5 +59,23 @@ describe('ProductCardComponent', () => {
 
     expect(el.querySelector('img')).toBeNull();
     expect(el.querySelector('[aria-hidden="true"]')).not.toBeNull();
+  });
+
+  it('component-specs-cart.md §3: AddToCartButton renders as a sibling of the <a>, never nested inside it', () => {
+    const product = makeProduct();
+    const fixture = setup(product);
+    const link = fixture.nativeElement.querySelector('[data-testid="product-card"]');
+    const addToCartButton = fixture.nativeElement.querySelector('app-add-to-cart-button');
+
+    expect(addToCartButton).not.toBeNull();
+    expect(link.contains(addToCartButton)).toBe(false);
+  });
+
+  it('the add-to-cart control renders fully enabled even when the product is out of stock (epic-cart.md scope: no stock-aware blocking)', () => {
+    const product = makeProduct({ available: false });
+    const fixture = setup(product);
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('app-add-to-cart-button button');
+
+    expect(button.disabled).toBe(false);
   });
 });

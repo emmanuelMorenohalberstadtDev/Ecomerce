@@ -26,6 +26,10 @@
   --color-focus-ring: #2f5fdb;
   --color-price: #1a1d24;
   --color-stock-out: #d92d20;
+  /* Cart line "no longer available" icon/border accent only — never body text (design-tokens.md
+     §3 v1.1 addendum). Scoped to icon/border because it only clears the 3:1 non-text contrast
+     floor against surface-sunken (≈4.1:1), not the 4.5:1 text floor. */
+  --color-unavailable: #b25e09;
 
   /* Spacing — semantic (design-tokens.md §4) */
   --spacing-inline-xs: 0.25rem; /* space-1 */
