@@ -25,7 +25,7 @@ import { ButtonComponent } from '../button/button.component';
         <span>{{ message() }}</span>
       </p>
       @if (showRetry() || dismissible()) {
-        <div class="mt-[--spacing-stack-xs] flex items-center gap-[--spacing-inline-sm]">
+        <div class="mt-[var(--spacing-stack-xs)] flex items-center gap-[var(--spacing-inline-sm)]">
           @if (showRetry()) {
             <app-button intent="secondary" [testId]="testId()" (buttonClick)="retry.emit()">
               Retry
@@ -59,7 +59,7 @@ export class ErrorRetryPanelComponent {
   protected readonly ariaLive = computed(() => (this.density() === 'inline' ? null : 'polite'));
   protected readonly containerClasses = computed(() =>
     this.density() === 'inline'
-      ? 'rounded-md border border-outline bg-surface-elevated p-[--spacing-stack-sm]'
-      : 'flex flex-col items-center gap-[--spacing-stack-xs] rounded-md py-[--spacing-stack-lg] text-center',
+      ? 'rounded-md border border-outline bg-surface-elevated p-[var(--spacing-stack-sm)]'
+      : 'flex flex-col items-center gap-[var(--spacing-stack-xs)] rounded-md py-[var(--spacing-stack-lg)] text-center',
   );
 }

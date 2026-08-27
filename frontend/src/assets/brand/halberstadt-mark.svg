@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" role="img" aria-label="HALBERSTADT">
+  <title>HALBERSTADT</title>
+  <!-- Crown -->
+  <path
+    d="M85 34 L91 10 L104 24 L120 6 L136 24 L149 10 L155 34 Z"
+    fill="#C9A66B"
+  />
+  <circle cx="91" cy="10" r="4" fill="#C9A66B" />
+  <circle cx="120" cy="6" r="4.5" fill="#C9A66B" />
+  <circle cx="149" cy="10" r="4" fill="#C9A66B" />
+
+  <!-- Shield -->
+  <path
+    d="M120 40
+       C 152 40 182 51 182 51
+       L 182 128
+       C 182 182 156 220 120 254
+       C 84 220 58 182 58 128
+       L 58 51
+       C 58 51 88 40 120 40 Z"
+    fill="#0D0D0D"
+    stroke="#C9A66B"
+    stroke-width="3"
+  />
+  <path
+    d="M120 50
+       C 148 50 173 60 173 60
+       L 173 127
+       C 173 176 150 210 120 241
+       C 90 210 67 176 67 127
+       L 67 60
+       C 67 60 92 50 120 50 Z"
+    fill="none"
+    stroke="#C9A66B"
+    stroke-width="1"
+    opacity="0.55"
+  />
+
+  <!-- H -->
+  <text
+    x="120"
+    y="140"
+    text-anchor="middle"
+    dominant-baseline="central"
+    font-family="Georgia, 'Times New Roman', serif"
+    font-size="72"
+    font-weight="700"
+    fill="#F5F1EB"
+  >H</text>
+
+  <!-- Mountains -->
+  <path
+    d="M75 200 L95 168 L110 188 L128 158 L150 200 Z"
+    fill="none"
+    stroke="#C9A66B"
+    stroke-width="3"
+    stroke-linejoin="round"
+    stroke-linecap="round"
+  />
+</svg>

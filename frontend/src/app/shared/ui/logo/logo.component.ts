@@ -2,21 +2,28 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { RouterLink } from '@angular/router';
 
 interface SizeClasses {
-  readonly badge: string;
-  readonly icon: string;
+  readonly mark: string;
   readonly text: string;
 }
 
-const SIZES: Record<'sm' | 'md', SizeClasses> = {
-  md: { badge: 'h-9 w-9', icon: 'h-5 w-5', text: 'text-h2 font-bold' },
-  sm: { badge: 'h-7 w-7', icon: 'h-4 w-4', text: 'text-h3 font-bold' },
+const SIZES: Record<'sm' | 'md' | 'lg', SizeClasses> = {
+  lg: { mark: 'h-16 w-auto', text: 'text-display' },
+  md: { mark: 'h-11 w-auto', text: 'text-h2' },
+  sm: { mark: 'h-8 w-auto', text: 'text-h3' },
 };
 
 /**
- * The app's only brand mark — an icon badge (brand-gradient square, no external image asset)
- * plus the "Store" wordmark, always linking home. One component so the header and any other
- * surface that wants a brand mark (login/register/cart) render byte-identical markup rather than
- * each hand-rolling their own icon+text pairing.
+ * The app's only brand mark — HALBERSTADT's real isotype asset (shield/crown/H/mountains,
+ * `assets/brand/halberstadt-mark.svg`, sourced from the Brand Identity Board) paired with the
+ * live "HALBERSTADT" wordmark, always linking to the brand story (`/about`) — the header's own
+ * "Colección" link already covers "back to the shop floor". One component so the header, footer,
+ * and any auth/checkout surface that wants a brand mark render byte-identical markup.
+ *
+ * The wordmark stays real text (not baked into the image) deliberately: it inherits
+ * `--font-display` (Playfair Display) from the global `.text-h2`/`.text-h3`/`.text-display` rule
+ * automatically, stays crisp at any size, and remains selectable/accessible — an
+ * external-image `<img>` can't apply the host page's webfont to text drawn inside it anyway, so
+ * flattening the wordmark into the asset would only lose fidelity, not gain any.
  */
 @Component({
   selector: 'app-logo',
@@ -25,34 +32,17 @@ const SIZES: Record<'sm' | 'md', SizeClasses> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a
-      routerLink="/catalog"
+      routerLink="/about"
       data-testid="app-logo"
-      class="inline-flex items-center gap-[--spacing-inline-sm] text-on-surface outline-none transition-transform duration-[--duration-fast] ease-[--ease-standard] hover:scale-[1.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--color-focus-ring]"
+      class="inline-flex items-center gap-[var(--spacing-inline-sm)] text-current outline-none transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
     >
-      <span
-        aria-hidden="true"
-        [class]="'flex shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand to-brand-hover text-on-brand shadow-sm ' + classes().badge"
-      >
-        <svg
-          [class]="classes().icon"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
-          <path d="M3 6h18" />
-          <path d="M16 10a4 4 0 0 1-8 0" />
-        </svg>
-      </span>
-      <span [class]="classes().text">Store</span>
+      <img [class]="classes().mark" src="assets/brand/halberstadt-mark.svg" alt="" aria-hidden="true" />
+      <span [class]="classes().text + ' font-semibold uppercase tracking-[0.14em]'">HALBERSTADT</span>
     </a>
   `,
 })
 export class LogoComponent {
-  readonly size = input<'sm' | 'md'>('md');
+  readonly size = input<'sm' | 'md' | 'lg'>('md');
 
   protected readonly classes = computed(() => SIZES[this.size()]);
 }

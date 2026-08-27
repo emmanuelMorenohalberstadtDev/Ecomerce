@@ -32,13 +32,13 @@ import type { Product } from '../../models/product.model';
     <section aria-label="Featured products">
       <div class="flex items-center justify-between">
         <h2 class="text-h3 text-on-surface">Featured</h2>
-        <div class="flex gap-[--spacing-inline-xs]">
+        <div class="flex gap-[var(--spacing-inline-xs)]">
           <button
             type="button"
             aria-label="Scroll featured products left"
             data-testid="featured-carousel-prev"
             [disabled]="!canScrollLeft()"
-            class="flex h-10 w-10 items-center justify-center rounded-full border border-outline bg-surface text-on-surface shadow-sm transition-[transform,box-shadow] duration-[--duration-fast] ease-[--ease-standard] hover:-translate-y-0.5 hover:shadow-md active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--color-focus-ring] disabled:pointer-events-none disabled:opacity-40"
+            class="flex h-10 w-10 items-center justify-center rounded-full border border-outline bg-surface text-on-surface shadow-sm transition-[transform,box-shadow] duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:-translate-y-0.5 hover:shadow-md active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] disabled:pointer-events-none disabled:opacity-40"
             (click)="scrollByPage(-1)"
           >
             <span aria-hidden="true">&#8592;</span>
@@ -48,7 +48,7 @@ import type { Product } from '../../models/product.model';
             aria-label="Scroll featured products right"
             data-testid="featured-carousel-next"
             [disabled]="!canScrollRight()"
-            class="flex h-10 w-10 items-center justify-center rounded-full border border-outline bg-surface text-on-surface shadow-sm transition-[transform,box-shadow] duration-[--duration-fast] ease-[--ease-standard] hover:-translate-y-0.5 hover:shadow-md active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--color-focus-ring] disabled:pointer-events-none disabled:opacity-40"
+            class="flex h-10 w-10 items-center justify-center rounded-full border border-outline bg-surface text-on-surface shadow-sm transition-[transform,box-shadow] duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:-translate-y-0.5 hover:shadow-md active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] disabled:pointer-events-none disabled:opacity-40"
             (click)="scrollByPage(1)"
           >
             <span aria-hidden="true">&#8594;</span>
@@ -62,7 +62,7 @@ import type { Product } from '../../models/product.model';
         aria-label="Featured products, scrollable"
         tabindex="0"
         data-testid="featured-carousel-track"
-        class="mt-[--spacing-stack-sm] flex snap-x snap-mandatory gap-[--spacing-inline-md] overflow-x-auto scroll-smooth pb-[--spacing-inline-xs] pt-[--spacing-inline-xs] [scrollbar-width:none] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--color-focus-ring] [&::-webkit-scrollbar]:hidden"
+        class="mt-[var(--spacing-stack-sm)] flex snap-x snap-mandatory gap-[var(--spacing-inline-md)] overflow-x-auto scroll-smooth pb-[var(--spacing-inline-xs)] pt-[var(--spacing-inline-xs)] [scrollbar-width:none] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] [&::-webkit-scrollbar]:hidden"
         (scroll)="onScroll()"
       >
         @for (product of products(); track product.id; let i = $index) {

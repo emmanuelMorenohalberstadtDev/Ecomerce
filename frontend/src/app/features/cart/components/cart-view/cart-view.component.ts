@@ -42,13 +42,13 @@ const NOTICE_AUTO_DISMISS_MS = 4000;
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="mx-auto max-w-5xl px-[--spacing-inline-md] py-[--spacing-stack-md]">
+    <div class="mx-auto max-w-5xl px-[var(--spacing-inline-md)] py-[var(--spacing-stack-md)]">
       <h1 #heading tabindex="-1" class="text-display text-on-surface outline-none">Your cart</h1>
 
       @if (notice(); as message) {
         <div
           role="status"
-          class="mt-[--spacing-stack-sm] animate-pop-in rounded-md border border-outline bg-surface-elevated p-[--spacing-stack-sm] text-body text-on-surface shadow-sm"
+          class="mt-[var(--spacing-stack-sm)] animate-pop-in rounded-md border border-outline bg-surface-elevated p-[var(--spacing-stack-sm)] text-body text-on-surface shadow-sm"
           data-testid="cart-notice"
         >
           {{ message }}
@@ -57,9 +57,9 @@ const NOTICE_AUTO_DISMISS_MS = 4000;
 
       @if (isLoading()) {
         <app-skeleton-group label="Loading your cart…">
-          <div class="mt-[--spacing-stack-md] flex flex-col gap-[--spacing-stack-sm]" data-testid="cart-loading-skeleton">
+          <div class="mt-[var(--spacing-stack-md)] flex flex-col gap-[var(--spacing-stack-sm)]" data-testid="cart-loading-skeleton">
             @for (i of skeletonRows; track i) {
-              <div class="flex items-center gap-[--spacing-inline-md]">
+              <div class="flex items-center gap-[var(--spacing-inline-md)]">
                 <app-skeleton variant="text-line" />
                 <app-skeleton variant="price-line" />
                 <app-skeleton variant="text-line" width="88px" />
@@ -70,7 +70,7 @@ const NOTICE_AUTO_DISMISS_MS = 4000;
           </div>
         </app-skeleton-group>
       } @else if (isError()) {
-        <div class="mt-[--spacing-stack-md]">
+        <div class="mt-[var(--spacing-stack-md)]">
           <app-error-retry-panel
             density="full"
             [message]="errorMessage()"
@@ -79,7 +79,7 @@ const NOTICE_AUTO_DISMISS_MS = 4000;
           />
         </div>
       } @else if (cartStore.isEmpty()) {
-        <div class="mt-[--spacing-stack-md]">
+        <div class="mt-[var(--spacing-stack-md)]">
           <app-empty-state
             title="Your cart is empty"
             body="Looks like you haven't added anything yet."
@@ -89,16 +89,16 @@ const NOTICE_AUTO_DISMISS_MS = 4000;
           />
         </div>
       } @else {
-        <div class="mt-[--spacing-stack-md] rounded-md border border-outline bg-surface-elevated p-[--spacing-stack-sm] shadow-sm">
+        <div class="mt-[var(--spacing-stack-md)] rounded-md border border-outline bg-surface-elevated p-[var(--spacing-stack-sm)] shadow-sm">
           <div class="overflow-x-auto">
             <table class="w-full border-collapse max-md:block" data-testid="cart-table">
               <caption class="sr-only">Cart items</caption>
               <thead class="max-md:hidden">
                 <tr>
-                  <th scope="col" class="p-[--spacing-stack-sm] text-left text-body-sm font-semibold uppercase tracking-wide text-on-surface-muted">Product</th>
-                  <th scope="col" class="p-[--spacing-stack-sm] text-left text-body-sm font-semibold uppercase tracking-wide text-on-surface-muted">Unit price</th>
-                  <th scope="col" class="p-[--spacing-stack-sm] text-left text-body-sm font-semibold uppercase tracking-wide text-on-surface-muted">Quantity</th>
-                  <th scope="col" class="p-[--spacing-stack-sm] text-left text-body-sm font-semibold uppercase tracking-wide text-on-surface-muted">Line total</th>
+                  <th scope="col" class="p-[var(--spacing-stack-sm)] text-left text-body-sm font-semibold uppercase tracking-wide text-on-surface-muted">Product</th>
+                  <th scope="col" class="p-[var(--spacing-stack-sm)] text-left text-body-sm font-semibold uppercase tracking-wide text-on-surface-muted">Unit price</th>
+                  <th scope="col" class="p-[var(--spacing-stack-sm)] text-left text-body-sm font-semibold uppercase tracking-wide text-on-surface-muted">Quantity</th>
+                  <th scope="col" class="p-[var(--spacing-stack-sm)] text-left text-body-sm font-semibold uppercase tracking-wide text-on-surface-muted">Line total</th>
                   <th scope="col" class="sr-only">Remove</th>
                 </tr>
               </thead>
@@ -110,8 +110,8 @@ const NOTICE_AUTO_DISMISS_MS = 4000;
             </table>
           </div>
 
-          <div class="mt-[--spacing-stack-sm] flex flex-col items-end gap-[--spacing-inline-xs] border-t border-outline pt-[--spacing-stack-sm]">
-            <div class="flex items-center gap-[--spacing-inline-sm]">
+          <div class="mt-[var(--spacing-stack-sm)] flex flex-col items-end gap-[var(--spacing-inline-xs)] border-t border-outline pt-[var(--spacing-stack-sm)]">
+            <div class="flex items-center gap-[var(--spacing-inline-sm)]">
               <span class="text-body text-on-surface">Subtotal</span>
               @if (cartStore.subtotal(); as subtotal) {
                 <app-price [amount]="subtotal.amount" [currency]="subtotal.currency" />

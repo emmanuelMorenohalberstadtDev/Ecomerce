@@ -35,18 +35,18 @@ import { FieldComponent } from '../../../../shared/ui/field/field.component';
   imports: [ReactiveFormsModule, RouterLink, FieldComponent, ButtonComponent, ErrorRetryPanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="mx-auto max-w-[400px] px-[--spacing-inline-md] py-[--spacing-stack-xl]">
-      <div class="rounded-md border border-outline bg-surface-elevated p-[--spacing-stack-md] shadow-sm">
+    <div class="mx-auto max-w-[400px] px-[var(--spacing-inline-md)] py-[var(--spacing-stack-xl)]">
+      <div class="rounded-md border border-outline bg-surface-elevated p-[var(--spacing-stack-md)] shadow-sm">
       @if (outcome()) {
         <h1 #outcomeHeading tabindex="-1" class="text-h2 text-on-surface outline-none" data-testid="register-outcome-heading">
           Check your next step
         </h1>
-        <p class="mt-[--spacing-stack-sm] text-body text-on-surface">
+        <p class="mt-[var(--spacing-stack-sm)] text-body text-on-surface">
           If your details are valid, your account is ready — log in to continue.
         </p>
         <a
           routerLink="/auth/login"
-          class="mt-[--spacing-stack-md] inline-block text-body font-medium text-brand"
+          class="mt-[var(--spacing-stack-md)] inline-block text-body font-medium text-brand"
           data-testid="register-outcome-login-link"
         >
           Log in
@@ -55,7 +55,7 @@ import { FieldComponent } from '../../../../shared/ui/field/field.component';
         <h1 #formHeading tabindex="-1" class="text-h2 text-on-surface outline-none">Create account</h1>
 
         @if (serviceErrorMessage(); as message) {
-          <div class="mt-[--spacing-stack-sm]">
+          <div class="mt-[var(--spacing-stack-sm)]">
             <app-error-retry-panel
               density="inline"
               [message]="message"
@@ -68,14 +68,14 @@ import { FieldComponent } from '../../../../shared/ui/field/field.component';
         @if (validationErrorMessage(); as message) {
           <div
             role="alert"
-            class="mt-[--spacing-stack-sm] rounded-md border border-danger bg-surface-elevated p-[--spacing-stack-sm] text-body text-danger"
+            class="mt-[var(--spacing-stack-sm)] rounded-md border border-danger bg-surface-elevated p-[var(--spacing-stack-sm)] text-body text-danger"
             data-testid="register-validation-error"
           >
             {{ message }}
           </div>
         }
 
-        <form class="mt-[--spacing-stack-md] flex flex-col gap-[--spacing-stack-sm]" [formGroup]="form" (ngSubmit)="submit()">
+        <form class="mt-[var(--spacing-stack-md)] flex flex-col gap-[var(--spacing-stack-sm)]" [formGroup]="form" (ngSubmit)="submit()">
           <app-field
             id="register-email"
             label="Email"

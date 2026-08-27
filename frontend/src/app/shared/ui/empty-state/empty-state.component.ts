@@ -14,7 +14,7 @@ import { ButtonComponent } from '../button/button.component';
   imports: [ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex flex-col items-center gap-[--spacing-stack-sm] py-[--spacing-stack-lg] text-center">
+    <div class="flex flex-col items-center gap-[var(--spacing-stack-sm)] py-[var(--spacing-stack-lg)] text-center">
       <span
         aria-hidden="true"
         class="flex h-16 w-16 items-center justify-center rounded-full bg-surface-sunken text-3xl text-on-surface-muted"

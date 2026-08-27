@@ -34,12 +34,12 @@ import { FieldComponent } from '../../../../shared/ui/field/field.component';
   imports: [ReactiveFormsModule, FieldComponent, ButtonComponent, ErrorRetryPanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="mx-auto max-w-[400px] px-[--spacing-inline-md] py-[--spacing-stack-xl]">
-      <div class="rounded-md border border-outline bg-surface-elevated p-[--spacing-stack-md] shadow-sm">
+    <div class="mx-auto max-w-[400px] px-[var(--spacing-inline-md)] py-[var(--spacing-stack-xl)]">
+      <div class="rounded-md border border-outline bg-surface-elevated p-[var(--spacing-stack-md)] shadow-sm">
       <h1 #heading tabindex="-1" class="text-h2 text-on-surface outline-none">Log in</h1>
 
       @if (serviceErrorMessage(); as message) {
-        <div class="mt-[--spacing-stack-sm]">
+        <div class="mt-[var(--spacing-stack-sm)]">
           <app-error-retry-panel
             density="inline"
             [message]="message"
@@ -54,14 +54,14 @@ import { FieldComponent } from '../../../../shared/ui/field/field.component';
           #errorRegion
           tabindex="-1"
           role="alert"
-          class="mt-[--spacing-stack-sm] rounded-md border border-danger bg-surface-elevated p-[--spacing-stack-sm] text-body text-danger outline-none"
+          class="mt-[var(--spacing-stack-sm)] rounded-md border border-danger bg-surface-elevated p-[var(--spacing-stack-sm)] text-body text-danger outline-none"
           data-testid="login-credential-error"
         >
           {{ message }}
         </div>
       }
 
-      <form class="mt-[--spacing-stack-md] flex flex-col gap-[--spacing-stack-sm]" [formGroup]="form" (ngSubmit)="submit()">
+      <form class="mt-[var(--spacing-stack-md)] flex flex-col gap-[var(--spacing-stack-sm)]" [formGroup]="form" (ngSubmit)="submit()">
         <app-field
           id="login-email"
           label="Email"

@@ -59,16 +59,16 @@ const FEATURED_COUNT = 8;
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="mx-auto max-w-6xl px-[--spacing-inline-md] py-[--spacing-stack-md]">
+    <div class="mx-auto max-w-6xl px-[var(--spacing-inline-md)] py-[var(--spacing-stack-md)]">
       <h1 #heading tabindex="-1" class="text-display text-on-surface outline-none">Products</h1>
 
       @if (featuredProducts(); as featured) {
-        <div class="mt-[--spacing-stack-md]">
+        <div class="mt-[var(--spacing-stack-md)]">
           <app-featured-carousel [products]="featured" />
         </div>
       }
 
-      <div class="mt-[--spacing-stack-md] flex flex-col gap-[--spacing-stack-sm]">
+      <div class="mt-[var(--spacing-stack-md)] flex flex-col gap-[var(--spacing-stack-sm)]">
         <app-search-bar
           [initialValue]="searchTerm()"
           (searchChange)="onSearchChange($event)"
@@ -82,7 +82,7 @@ const FEATURED_COUNT = 8;
         />
       </div>
 
-      <div #gridRegion tabindex="-1" class="mt-[--spacing-stack-md] outline-none">
+      <div #gridRegion tabindex="-1" data-testid="catalog-grid-region" class="mt-[var(--spacing-stack-md)] outline-none">
         @if (productsResource.error() && !lastKnownPage()) {
           <app-error-retry-panel
             density="full"
@@ -92,7 +92,7 @@ const FEATURED_COUNT = 8;
           />
         } @else if (productsResource.isLoading()) {
           <app-skeleton-group label="Loading products…">
-            <div class="grid gap-x-[--spacing-inline-md] gap-y-[--spacing-stack-md]" style="grid-template-columns: repeat(auto-fill, minmax(160px, 1fr))">
+            <div class="grid gap-x-[var(--spacing-inline-md)] gap-y-[var(--spacing-stack-md)]" style="grid-template-columns: repeat(auto-fill, minmax(160px, 1fr))">
               @for (i of skeletonSlots; track i) {
                 <app-skeleton variant="card" />
               }
@@ -100,7 +100,7 @@ const FEATURED_COUNT = 8;
           </app-skeleton-group>
         } @else if (lastKnownPage(); as page) {
           @if (productsResource.error() && !bannerDismissed()) {
-            <div class="mb-[--spacing-stack-sm]">
+            <div class="mb-[var(--spacing-stack-sm)]">
               <app-error-retry-panel
                 density="inline"
                 [dismissible]="true"
@@ -125,9 +125,13 @@ const FEATURED_COUNT = 8;
               <app-empty-state title="No products yet" body="Check back soon." />
             }
           } @else {
-            <app-product-grid [products]="page.content" [firstItemPriority]="!featuredProducts()" />
+            <app-product-grid
+              [products]="page.content"
+              [firstItemPriority]="!featuredProducts()"
+              [categories]="categoryList()"
+            />
             @if (page.totalPages > 1) {
-              <div class="mt-[--spacing-stack-md]">
+              <div class="mt-[var(--spacing-stack-md)]">
                 <app-pagination
                   [currentPage]="page.page + 1"
                   [totalPages]="page.totalPages"

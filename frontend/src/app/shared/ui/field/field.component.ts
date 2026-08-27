@@ -21,7 +21,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
   imports: [ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex flex-col gap-[--spacing-stack-xs]">
+    <div class="flex flex-col gap-[var(--spacing-stack-xs)]">
       <label [for]="id()" class="text-body-sm font-semibold uppercase tracking-wide text-on-surface-muted">{{ label() }}</label>
       <input
         [id]="id()"
@@ -62,9 +62,9 @@ export class FieldComponent {
   protected inputClasses(): string {
     const base =
       'min-h-[44px] w-full rounded-md border bg-surface px-3 text-body outline-none ' +
-      'transition-[border-color,box-shadow] duration-[--duration-fast] ease-[--ease-standard] ' +
+      'transition-[border-color,box-shadow] duration-[var(--duration-fast)] ease-[var(--ease-standard)] ' +
       'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ' +
-      'focus-visible:outline-[--color-focus-ring] focus-visible:shadow-sm';
+      'focus-visible:outline-[var(--color-focus-ring)] focus-visible:shadow-sm';
     return this.showError()
       ? `${base} border-danger`
       : `${base} border-outline hover:border-outline-strong focus-visible:border-brand`;

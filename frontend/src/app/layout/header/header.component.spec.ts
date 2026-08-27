@@ -26,6 +26,16 @@ describe('HeaderComponent', () => {
   function create() {
     const fixture = TestBed.createComponent(HeaderComponent);
     fixture.detectChanges();
+    // The nav's real-category strip fires GET /categories on construction (rxResource) —
+    // every test must settle it or httpMock.verify() fails, even tests that don't care about nav.
+    httpMock.expectOne((r) => r.url === '/api/v1/categories').flush({
+      content: [],
+      page: 0,
+      size: 100,
+      totalElements: 0,
+      totalPages: 1,
+    });
+    fixture.detectChanges();
     return fixture;
   }
 

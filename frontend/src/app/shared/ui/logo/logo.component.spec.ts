@@ -10,17 +10,21 @@ describe('LogoComponent', () => {
     return fixture;
   }
 
-  it('links home and shows the "Store" wordmark', () => {
+  it('links to the brand story page and shows the "HALBERSTADT" wordmark plus the real isotype asset', () => {
     const fixture = setup();
     const link: HTMLAnchorElement = fixture.nativeElement.querySelector('[data-testid="app-logo"]');
+    const mark: HTMLImageElement = fixture.nativeElement.querySelector('img');
 
-    expect(link.getAttribute('href')).toBe('/catalog');
-    expect(link.textContent).toContain('Store');
+    expect(link.getAttribute('href')).toBe('/about');
+    expect(link.textContent).toContain('HALBERSTADT');
+    expect(mark.getAttribute('src')).toBe('assets/brand/halberstadt-mark.svg');
+    // Decorative — the visible "HALBERSTADT" text is the link's accessible name.
+    expect(mark.getAttribute('alt')).toBe('');
   });
 
   it('defaults to the "md" size', () => {
     const fixture = setup();
-    const wordmark: HTMLElement = fixture.nativeElement.querySelector('[data-testid="app-logo"] span:last-child');
+    const wordmark: HTMLElement = fixture.nativeElement.querySelector('[data-testid="app-logo"] span');
 
     expect(wordmark.className).toContain('text-h2');
   });
@@ -29,8 +33,17 @@ describe('LogoComponent', () => {
     const fixture = setup();
     fixture.componentRef.setInput('size', 'sm');
     fixture.detectChanges();
-    const wordmark: HTMLElement = fixture.nativeElement.querySelector('[data-testid="app-logo"] span:last-child');
+    const wordmark: HTMLElement = fixture.nativeElement.querySelector('[data-testid="app-logo"] span');
 
     expect(wordmark.className).toContain('text-h3');
+  });
+
+  it('renders the "lg" size when requested', () => {
+    const fixture = setup();
+    fixture.componentRef.setInput('size', 'lg');
+    fixture.detectChanges();
+    const wordmark: HTMLElement = fixture.nativeElement.querySelector('[data-testid="app-logo"] span');
+
+    expect(wordmark.className).toContain('text-display');
   });
 });

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280">
+  <!-- Simplified for tiny sizes: no double-line/mountain detail, just the silhouette + H. -->
+  <path d="M88 30 L94 8 L106 21 L120 4 L134 21 L146 8 L152 30 Z" fill="#C9A66B" />
+  <path
+    d="M120 36
+       C 150 36 178 47 178 47
+       L 178 122
+       C 178 174 153 210 120 242
+       C 87 210 62 174 62 122
+       L 62 47
+       C 62 47 90 36 120 36 Z"
+    fill="#0D0D0D"
+    stroke="#C9A66B"
+    stroke-width="6"
+  />
+  <text
+    x="120"
+    y="140"
+    text-anchor="middle"
+    dominant-baseline="central"
+    font-family="Georgia, 'Times New Roman', serif"
+    font-size="88"
+    font-weight="700"
+    fill="#F5F1EB"
+  >H</text>
+</svg>

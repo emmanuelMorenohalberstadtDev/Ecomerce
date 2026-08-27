@@ -30,8 +30,8 @@ let nextUid = 0;
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex flex-col gap-[--spacing-stack-xs]">
-      <div role="group" [attr.aria-labelledby]="labelId" class="inline-flex items-center gap-[--spacing-inline-sm]">
+    <div class="flex flex-col gap-[var(--spacing-stack-xs)]">
+      <div role="group" [attr.aria-labelledby]="labelId" class="inline-flex items-center gap-[var(--spacing-inline-sm)]">
         <span [id]="labelId" class="sr-only">Quantity for {{ productName() }}</span>
 
         <button
@@ -39,7 +39,7 @@ let nextUid = 0;
           [attr.aria-label]="'Decrease quantity for ' + productName()"
           [disabled]="!canDecrement()"
           [attr.data-testid]="testId() ? testId() + '-decrement' : null"
-          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-outline text-body font-medium text-on-surface transition-[background-color,border-color,transform] duration-[--duration-fast] ease-[--ease-standard] hover:border-outline-strong hover:bg-surface-elevated active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--color-focus-ring] disabled:pointer-events-none disabled:opacity-50 disabled:active:scale-100"
+          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-outline text-body font-medium text-on-surface transition-[background-color,border-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:border-outline-strong hover:bg-surface-elevated active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] disabled:pointer-events-none disabled:opacity-50 disabled:active:scale-100"
           (click)="decrement()"
         >
           &minus;
@@ -55,7 +55,7 @@ let nextUid = 0;
           [attr.aria-valuenow]="value()"
           [attr.aria-describedby]="hintId"
           [attr.data-testid]="testId() ? testId() + '-input' : null"
-          class="min-h-[44px] w-16 rounded-sm border border-outline text-center text-body outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--color-focus-ring] disabled:opacity-50"
+          class="min-h-[44px] w-16 rounded-sm border border-outline text-center text-body outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-50"
           (blur)="onCommitRaw($event)"
           (keydown.enter)="onEnter($event)"
         />
@@ -65,7 +65,7 @@ let nextUid = 0;
           [attr.aria-label]="'Increase quantity for ' + productName()"
           [disabled]="!canIncrement()"
           [attr.data-testid]="testId() ? testId() + '-increment' : null"
-          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-outline text-body font-medium text-on-surface transition-[background-color,border-color,transform] duration-[--duration-fast] ease-[--ease-standard] hover:border-outline-strong hover:bg-surface-elevated active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--color-focus-ring] disabled:pointer-events-none disabled:opacity-50 disabled:active:scale-100"
+          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-outline text-body font-medium text-on-surface transition-[background-color,border-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:border-outline-strong hover:bg-surface-elevated active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] disabled:pointer-events-none disabled:opacity-50 disabled:active:scale-100"
           (click)="increment()"
         >
           +

@@ -29,16 +29,16 @@ import { QuantityStepperComponent } from '../../../../shared/ui/quantity-stepper
     '[class.border-unavailable]': 'line().unavailable',
     '[class.opacity-60]': 'quantityBusy() || removeBusy()',
     class:
-      'max-md:mb-[--spacing-stack-sm] max-md:block max-md:rounded-md max-md:border max-md:border-outline max-md:p-[--spacing-stack-sm] md:table-row md:border-b md:border-outline transition-opacity duration-[--duration-fast]',
+      'max-md:mb-[var(--spacing-stack-sm)] max-md:block max-md:rounded-md max-md:border max-md:border-outline max-md:p-[var(--spacing-stack-sm)] md:table-row md:border-b md:border-outline transition-opacity duration-[var(--duration-fast)]',
   },
   template: `
     <td
       data-label="Product"
-      class="max-md:flex max-md:flex-col max-md:gap-[--spacing-inline-xs] max-md:border-b max-md:border-outline max-md:py-[--spacing-inline-xs] max-md:last:border-b-0 md:table-cell md:p-[--spacing-stack-sm] md:align-top"
+      class="max-md:flex max-md:flex-col max-md:gap-[var(--spacing-inline-xs)] max-md:border-b max-md:border-outline max-md:py-[var(--spacing-inline-xs)] max-md:last:border-b-0 md:table-cell md:p-[var(--spacing-stack-sm)] md:align-top"
     >
       @if (line().unavailable) {
         <span
-          class="inline-flex items-center gap-[--spacing-inline-xs] text-body-sm text-on-surface"
+          class="inline-flex items-center gap-[var(--spacing-inline-xs)] text-body-sm text-on-surface"
           data-testid="cart-line-unavailable-badge"
         >
           <span aria-hidden="true" class="text-unavailable">&#9888;</span>
@@ -57,7 +57,7 @@ import { QuantityStepperComponent } from '../../../../shared/ui/quantity-stepper
 
     <td
       data-label="Unit price"
-      class="max-md:flex max-md:items-center max-md:justify-between max-md:border-b max-md:border-outline max-md:py-[--spacing-inline-xs] max-md:last:border-b-0 md:table-cell md:p-[--spacing-stack-sm] md:align-top"
+      class="max-md:flex max-md:items-center max-md:justify-between max-md:border-b max-md:border-outline max-md:py-[var(--spacing-inline-xs)] max-md:last:border-b-0 md:table-cell md:p-[var(--spacing-stack-sm)] md:align-top"
       [class.text-on-surface-muted]="line().unavailable"
     >
       <span class="max-md:text-body-sm max-md:text-on-surface-muted md:hidden">Unit price</span>
@@ -66,7 +66,7 @@ import { QuantityStepperComponent } from '../../../../shared/ui/quantity-stepper
 
     <td
       data-label="Quantity"
-      class="max-md:flex max-md:flex-col max-md:gap-[--spacing-inline-xs] max-md:border-b max-md:border-outline max-md:py-[--spacing-inline-xs] max-md:last:border-b-0 md:table-cell md:p-[--spacing-stack-sm] md:align-top"
+      class="max-md:flex max-md:flex-col max-md:gap-[var(--spacing-inline-xs)] max-md:border-b max-md:border-outline max-md:py-[var(--spacing-inline-xs)] max-md:last:border-b-0 md:table-cell md:p-[var(--spacing-stack-sm)] md:align-top"
     >
       <app-quantity-stepper
         [productName]="line().productName"
@@ -76,7 +76,7 @@ import { QuantityStepperComponent } from '../../../../shared/ui/quantity-stepper
         (committed)="onQuantityCommitted($event)"
       />
       @if (quantityErrorMessage(); as message) {
-        <p role="alert" class="mt-[--spacing-inline-xs] flex items-center gap-[--spacing-inline-xs] text-body-sm text-danger">
+        <p role="alert" class="mt-[var(--spacing-inline-xs)] flex items-center gap-[var(--spacing-inline-xs)] text-body-sm text-danger">
           <span aria-hidden="true">&#9888;</span>
           {{ message }}
           <button type="button" class="underline" (click)="retryQuantity()">Retry</button>
@@ -86,7 +86,7 @@ import { QuantityStepperComponent } from '../../../../shared/ui/quantity-stepper
 
     <td
       data-label="Line total"
-      class="max-md:flex max-md:items-center max-md:justify-between max-md:border-b max-md:border-outline max-md:py-[--spacing-inline-xs] max-md:last:border-b-0 md:table-cell md:p-[--spacing-stack-sm] md:align-top"
+      class="max-md:flex max-md:items-center max-md:justify-between max-md:border-b max-md:border-outline max-md:py-[var(--spacing-inline-xs)] max-md:last:border-b-0 md:table-cell md:p-[var(--spacing-stack-sm)] md:align-top"
       [class.text-on-surface-muted]="line().unavailable"
     >
       <span class="max-md:text-body-sm max-md:text-on-surface-muted md:hidden">Line total</span>
@@ -95,7 +95,7 @@ import { QuantityStepperComponent } from '../../../../shared/ui/quantity-stepper
 
     <td
       data-label="Remove"
-      class="max-md:flex max-md:items-center max-md:justify-end max-md:py-[--spacing-inline-xs] md:table-cell md:p-[--spacing-stack-sm] md:align-top"
+      class="max-md:flex max-md:items-center max-md:justify-end max-md:py-[var(--spacing-inline-xs)] md:table-cell md:p-[var(--spacing-stack-sm)] md:align-top"
     >
       <button
         type="button"
@@ -103,14 +103,14 @@ import { QuantityStepperComponent } from '../../../../shared/ui/quantity-stepper
         [attr.aria-busy]="removeBusy() ? 'true' : null"
         [disabled]="removeBusy()"
         [attr.data-testid]="'cart-remove-line-' + line().productId"
-        class="inline-flex min-h-[44px] items-center gap-[--spacing-inline-xs] rounded-md border border-outline px-[--spacing-inline-sm] text-body text-on-surface transition-[background-color,border-color,color,transform] duration-[--duration-fast] ease-[--ease-standard] hover:border-danger hover:bg-surface-elevated hover:text-danger active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--color-focus-ring] disabled:pointer-events-none disabled:opacity-50 disabled:active:scale-100"
+        class="inline-flex min-h-[44px] items-center gap-[var(--spacing-inline-xs)] rounded-md border border-outline px-[var(--spacing-inline-sm)] text-body text-on-surface transition-[background-color,border-color,color,transform] duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:border-danger hover:bg-surface-elevated hover:text-danger active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] disabled:pointer-events-none disabled:opacity-50 disabled:active:scale-100"
         (click)="onRemove()"
       >
         <span aria-hidden="true">&#10005;</span>
         Remove
       </button>
       @if (removeErrorMessage(); as message) {
-        <p role="alert" class="mt-[--spacing-inline-xs] text-body-sm text-danger">{{ message }}</p>
+        <p role="alert" class="mt-[var(--spacing-inline-xs)] text-body-sm text-danger">{{ message }}</p>
       }
     </td>
   `,

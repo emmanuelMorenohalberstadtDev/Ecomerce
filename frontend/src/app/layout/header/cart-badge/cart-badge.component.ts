@@ -22,7 +22,7 @@ import { CartStore } from '../../../core/cart/cart-store';
       routerLink="/cart"
       [attr.aria-label]="accessibleLabel()"
       data-testid="header-cart-link"
-      class="inline-flex items-center gap-[--spacing-inline-xs] text-body text-on-surface outline-none transition-colors duration-[--duration-fast] hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--color-focus-ring]"
+      class="inline-flex items-center gap-[var(--spacing-inline-xs)] text-body-sm uppercase tracking-[0.1em] text-current outline-none transition-colors duration-[var(--duration-fast)] hover:text-accent-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
     >
       <span aria-hidden="true">Cart</span>
       @if (itemCount() > 0) {
@@ -30,7 +30,7 @@ import { CartStore } from '../../../core/cart/cart-store';
           aria-hidden="true"
           data-testid="header-cart-count"
           [class.animate-badge-pop]="justIncremented()"
-          class="inline-flex min-h-[20px] min-w-[20px] items-center justify-center rounded-full bg-brand px-[--spacing-inline-xs] text-body-sm font-medium text-on-brand"
+          class="inline-flex min-h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent-gold px-[var(--spacing-inline-xs)] text-body-sm font-medium text-on-accent-gold normal-case tracking-normal"
         >
           {{ itemCount() }}
         </span>

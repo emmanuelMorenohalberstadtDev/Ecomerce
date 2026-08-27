@@ -161,7 +161,7 @@ describe('ProductListComponent', () => {
     await new Promise((resolve) => queueMicrotask(() => resolve(undefined)));
 
     expect(announcer.message()).toBe('Showing page 2 of 3, 50 products');
-    const gridRegion = harness.routeNativeElement!.querySelector('[tabindex="-1"].mt-\\[--spacing-stack-md\\]');
+    const gridRegion = harness.routeNativeElement!.querySelector('[data-testid="catalog-grid-region"]');
     expect(document.activeElement).toBe(gridRegion);
   });
 
@@ -176,7 +176,7 @@ describe('ProductListComponent', () => {
     expect(text).toContain('Check back soon.');
     // Scoped to the grid/results region — the search bar's own "Search" submit button is
     // unrelated chrome, always present; the EmptyState itself must render no action button here.
-    const gridRegion = harness.routeNativeElement!.querySelector('[tabindex="-1"].mt-\\[--spacing-stack-md\\]')!;
+    const gridRegion = harness.routeNativeElement!.querySelector('[data-testid="catalog-grid-region"]')!;
     expect(gridRegion.querySelector('button')).toBeNull();
   });
 

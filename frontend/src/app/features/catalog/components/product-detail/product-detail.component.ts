@@ -45,7 +45,7 @@ import { ProductApiService } from '../../services/product-api.service';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="mx-auto max-w-5xl px-[--spacing-inline-md] py-[--spacing-stack-md]">
+    <div class="mx-auto max-w-5xl px-[var(--spacing-inline-md)] py-[var(--spacing-stack-md)]">
       <h1
         #heading
         tabindex="-1"
@@ -56,10 +56,10 @@ import { ProductApiService } from '../../services/product-api.service';
       </h1>
 
       @if (productResource.isLoading()) {
-        <div role="status" aria-busy="true" class="mt-[--spacing-stack-md] grid gap-[--spacing-stack-md] md:grid-cols-2">
+        <div role="status" aria-busy="true" class="mt-[var(--spacing-stack-md)] grid gap-[var(--spacing-stack-md)] md:grid-cols-2">
           <span class="sr-only">Loading product…</span>
           <app-skeleton variant="card" />
-          <div class="flex flex-col gap-[--spacing-stack-xs]">
+          <div class="flex flex-col gap-[var(--spacing-stack-xs)]">
             <app-skeleton variant="heading-line" />
             <app-skeleton variant="price-line" />
             <app-skeleton variant="text-line" />
@@ -68,20 +68,20 @@ import { ProductApiService } from '../../services/product-api.service';
           </div>
         </div>
       } @else if (isNotFound()) {
-        <div class="mt-[--spacing-stack-md]">
+        <div class="mt-[var(--spacing-stack-md)]">
           <p class="text-body text-on-surface-muted">
             We couldn't find that product. It may no longer be available.
           </p>
           <a
             routerLink="/catalog"
-            class="mt-[--spacing-stack-sm] inline-block text-body text-brand"
+            class="mt-[var(--spacing-stack-sm)] inline-block text-body text-brand"
             data-testid="product-not-found-back-link"
           >
             Back to products
           </a>
         </div>
       } @else if (isServiceError()) {
-        <div class="mt-[--spacing-stack-md]">
+        <div class="mt-[var(--spacing-stack-md)]">
           <app-error-retry-panel
             density="full"
             [message]="errorMessage()"
@@ -90,7 +90,7 @@ import { ProductApiService } from '../../services/product-api.service';
           />
         </div>
       } @else if (productResource.hasValue() && productResource.value(); as product) {
-        <div class="mt-[--spacing-stack-md] grid gap-[--spacing-stack-md] md:grid-cols-2">
+        <div class="mt-[var(--spacing-stack-md)] grid gap-[var(--spacing-stack-md)] md:grid-cols-2">
           <div class="aspect-square w-full overflow-hidden rounded-md bg-surface-sunken shadow-sm md:sticky md:top-4 md:self-start">
             @if (image(); as img) {
               <img
@@ -121,14 +121,14 @@ import { ProductApiService } from '../../services/product-api.service';
               </a>
             }
 
-            <div class="mt-[--spacing-inline-sm] flex items-center gap-[--spacing-inline-sm]">
+            <div class="mt-[var(--spacing-inline-sm)] flex items-center gap-[var(--spacing-inline-sm)]">
               <app-price [amount]="product.basePrice.amount" [currency]="product.basePrice.currency" />
               @if (isOutOfStock()) {
                 <span class="text-body-sm font-medium text-stock-out">Out of stock</span>
               }
             </div>
 
-            <div class="mt-[--spacing-stack-sm] flex flex-col gap-[--spacing-stack-sm] md:flex-row md:items-start md:gap-[--spacing-inline-md]">
+            <div class="mt-[var(--spacing-stack-sm)] flex flex-col gap-[var(--spacing-stack-sm)] md:flex-row md:items-start md:gap-[var(--spacing-inline-md)]">
               <app-quantity-stepper
                 [productName]="product.name"
                 [value]="selectedQuantity()"
@@ -143,8 +143,8 @@ import { ProductApiService } from '../../services/product-api.service';
               />
             </div>
 
-            <h2 class="mt-[--spacing-stack-sm] text-h3 text-on-surface">Description</h2>
-            <p class="mt-[--spacing-inline-xs] text-body-lg text-on-surface">
+            <h2 class="mt-[var(--spacing-stack-sm)] text-h3 text-on-surface">Description</h2>
+            <p class="mt-[var(--spacing-inline-xs)] text-body-lg text-on-surface">
               {{ product.description || 'No description available.' }}
             </p>
           </div>

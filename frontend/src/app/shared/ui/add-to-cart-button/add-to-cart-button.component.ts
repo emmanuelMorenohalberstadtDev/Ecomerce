@@ -25,7 +25,7 @@ const TRANSIENT_MESSAGE_MS = 2000;
   imports: [ButtonComponent, ErrorRetryPanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex flex-col gap-[--spacing-inline-xs]">
+    <div class="flex flex-col gap-[var(--spacing-inline-xs)]">
       <app-button [loading]="state() === 'adding'" [testId]="testId()" (buttonClick)="onAdd()">
         {{ label() }}
       </app-button>

@@ -21,7 +21,7 @@ import type { Category } from '../../models/category.model';
       </p>
     } @else {
       <nav aria-label="Filter by category" class="overflow-x-auto">
-        <div class="flex gap-[--spacing-inline-sm] pb-1">
+        <div class="flex gap-[var(--spacing-inline-sm)] pb-1">
           <button
             type="button"
             [attr.aria-pressed]="selectedId() === null"
@@ -56,7 +56,7 @@ export class CategoryFilterComponent {
 
   protected chipClasses(active: boolean): string {
     const base =
-      'min-h-[44px] shrink-0 whitespace-nowrap rounded-full border px-4 text-body transition-colors duration-[--duration-fast] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--color-focus-ring]';
+      'min-h-[44px] shrink-0 whitespace-nowrap rounded-full border px-4 text-body transition-colors duration-[var(--duration-fast)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]';
     return active
       ? `${base} border-brand bg-brand text-on-brand`
       : `${base} border-outline text-on-surface hover:border-outline-strong`;

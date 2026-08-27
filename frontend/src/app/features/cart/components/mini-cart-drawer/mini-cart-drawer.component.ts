@@ -36,7 +36,7 @@ const FOCUSABLE_SELECTOR =
     <div
       aria-hidden="true"
       data-testid="mini-cart-backdrop"
-      class="fixed inset-0 z-40 bg-on-surface/40 transition-opacity duration-[--duration-base] ease-[--ease-standard]"
+      class="fixed inset-0 z-40 bg-on-surface/40 transition-opacity duration-[var(--duration-base)] ease-[var(--ease-standard)]"
       [class.opacity-0]="!drawer.isOpen()"
       [class.pointer-events-none]="!drawer.isOpen()"
       (click)="drawer.close()"
@@ -50,32 +50,32 @@ const FOCUSABLE_SELECTOR =
       data-testid="mini-cart-drawer"
       [attr.aria-hidden]="drawer.isOpen() ? null : 'true'"
       [inert]="drawer.isOpen() ? null : true"
-      class="fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col bg-surface shadow-lg transition-transform duration-[--duration-base] ease-[--ease-standard]"
+      class="fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col bg-surface shadow-lg transition-transform duration-[var(--duration-base)] ease-[var(--ease-standard)]"
       [class.translate-x-full]="!drawer.isOpen()"
       (keydown.escape)="drawer.close()"
       (keydown)="onKeydown($event)"
     >
-      <div class="flex items-center justify-between border-b border-outline p-[--spacing-stack-sm]">
+      <div class="flex items-center justify-between border-b border-outline p-[var(--spacing-stack-sm)]">
         <h2 #heading tabindex="-1" class="text-h3 text-on-surface outline-none">Added to cart</h2>
         <button
           #closeButton
           type="button"
           aria-label="Close cart"
           data-testid="mini-cart-close"
-          class="flex h-9 w-9 items-center justify-center rounded-full text-on-surface-muted transition-colors duration-[--duration-fast] hover:bg-surface-elevated hover:text-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--color-focus-ring]"
+          class="flex h-9 w-9 items-center justify-center rounded-full text-on-surface-muted transition-colors duration-[var(--duration-fast)] hover:bg-surface-elevated hover:text-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
           (click)="drawer.close()"
         >
           <span aria-hidden="true">&#10005;</span>
         </button>
       </div>
 
-      <div class="flex-1 overflow-y-auto p-[--spacing-stack-sm]">
+      <div class="flex-1 overflow-y-auto p-[var(--spacing-stack-sm)]">
         @if (cartStore.isEmpty()) {
-          <p class="py-[--spacing-stack-md] text-center text-body text-on-surface-muted">Your cart is empty.</p>
+          <p class="py-[var(--spacing-stack-md)] text-center text-body text-on-surface-muted">Your cart is empty.</p>
         } @else {
-          <ul class="flex flex-col gap-[--spacing-stack-sm]">
+          <ul class="flex flex-col gap-[var(--spacing-stack-sm)]">
             @for (line of cartStore.items(); track line.productId) {
-              <li class="flex items-start justify-between gap-[--spacing-inline-sm] border-b border-outline pb-[--spacing-stack-sm] last:border-b-0 last:pb-0">
+              <li class="flex items-start justify-between gap-[var(--spacing-inline-sm)] border-b border-outline pb-[var(--spacing-stack-sm)] last:border-b-0 last:pb-0">
                 <div class="min-w-0">
                   <p class="truncate text-body font-medium text-on-surface">{{ line.productName }}</p>
                   <p class="text-body-sm text-on-surface-muted">Qty {{ line.quantity }}</p>
@@ -87,7 +87,7 @@ const FOCUSABLE_SELECTOR =
         }
       </div>
 
-      <div class="border-t border-outline p-[--spacing-stack-sm]">
+      <div class="border-t border-outline p-[var(--spacing-stack-sm)]">
         <div class="flex items-center justify-between">
           <span class="text-body font-medium text-on-surface">Subtotal</span>
           @if (cartStore.subtotal(); as subtotal) {
@@ -97,7 +97,7 @@ const FOCUSABLE_SELECTOR =
         <a
           routerLink="/cart"
           data-testid="mini-cart-view-cart"
-          class="btn-shine mt-[--spacing-stack-sm] flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-gradient-to-br from-brand to-brand-hover px-4 text-body font-medium text-on-brand shadow-sm transition-[box-shadow,filter] duration-[--duration-fast] ease-[--ease-standard] hover:shadow-glow hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--color-focus-ring]"
+          class="mt-[var(--spacing-stack-sm)] flex min-h-[44px] items-center justify-center gap-2 border border-brand bg-brand px-4 text-body font-medium uppercase tracking-[0.08em] text-on-brand transition-colors duration-[var(--duration-base)] ease-[var(--ease-standard)] hover:bg-transparent hover:text-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
           (click)="drawer.close()"
         >
           View cart

@@ -39,16 +39,18 @@ export class ButtonComponent {
 
   protected readonly classes = computed(() => {
     const base =
-      'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md px-4 text-body font-medium ' +
-      'transition-[color,background-color,border-color,box-shadow,transform] duration-[--duration-fast] ' +
-      'ease-[--ease-standard] focus-visible:outline focus-visible:outline-2 ' +
-      'focus-visible:outline-offset-2 focus-visible:outline-[--color-focus-ring] active:scale-95 ' +
-      'disabled:pointer-events-none disabled:opacity-50 disabled:active:scale-100';
+      'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md px-6 text-body font-medium ' +
+      'uppercase tracking-[0.08em] transition-[color,background-color,border-color] duration-[var(--duration-base)] ' +
+      'ease-[var(--ease-standard)] focus-visible:outline focus-visible:outline-2 ' +
+      'focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] ' +
+      'disabled:pointer-events-none disabled:opacity-50';
+    // Premium fashion CTAs invert on hover rather than lighting up: a solid fill loses its fill
+    // (or a border gains one), never a gradient/glow/shine — restrained per the brand's "no
+    // sombras fuertes, no gradientes genéricos" rule.
     const intentClasses =
       this.intent() === 'primary'
-        ? 'btn-shine bg-gradient-to-br from-brand to-brand-hover text-on-brand shadow-sm ' +
-          'hover:shadow-glow hover:brightness-110 active:brightness-95'
-        : 'border border-outline text-on-surface hover:border-outline-strong hover:bg-surface-elevated hover:shadow-sm active:bg-surface-elevated';
+        ? 'border border-brand bg-brand text-on-brand hover:bg-transparent hover:text-on-surface'
+        : 'border border-outline-strong text-on-surface hover:border-brand hover:bg-brand hover:text-on-brand';
     return `${base} ${intentClasses}`;
   });
 }

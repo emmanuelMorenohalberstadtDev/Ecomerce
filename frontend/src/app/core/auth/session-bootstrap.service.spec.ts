@@ -40,6 +40,18 @@ describe('ADR-0006 TC-ADR6-1: bootstrap never blocks first paint', () => {
     httpMock.expectOne('/api/v1/carts/me').flush(null, { status: 404, statusText: 'Not Found' });
   }
 
+  /** HeaderComponent's real-category nav strip (HALBERSTADT brand pass) fires its own
+   * `GET /categories` on construction — any test that creates HeaderComponent must settle it too. */
+  function flushHeaderCategories(): void {
+    httpMock.expectOne((r) => r.url === '/api/v1/categories').flush({
+      content: [],
+      page: 0,
+      size: 100,
+      totalElements: 0,
+      totalPages: 1,
+    });
+  }
+
   it('starts POST /auth/refresh synchronously at environment-injector creation without awaiting it, leaving the store guest and rendering guest DOM before any flush', () => {
     // Forces creation of the environment injector: ENVIRONMENT_INITIALIZER multi-providers run
     // eagerly at that point, synchronously invoking restoreSession() — which only `.subscribe()`s
@@ -68,6 +80,7 @@ describe('ADR-0006 TC-ADR6-1: bootstrap never blocks first paint', () => {
     // Now flush — only after every guest-state assertion above has already held.
     pendingRequest.flush({ accessToken: makeAccessToken({ sub: 'user-1' }) });
     flushCartBootstrap();
+    flushHeaderCategories();
   });
 
   it('secondary: on a 200 refresh response, SessionStore swaps to authenticated in place (no intermediate loading node)', () => {
@@ -79,6 +92,7 @@ describe('ADR-0006 TC-ADR6-1: bootstrap never blocks first paint', () => {
 
     httpMock.expectOne('/api/v1/auth/refresh').flush({ accessToken: makeAccessToken({ sub: 'user-1' }) });
     flushCartBootstrap();
+    flushHeaderCategories();
     fixture.detectChanges();
 
     expect(sessionStore.isAuthenticated()).toBe(true);

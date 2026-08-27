@@ -15,7 +15,7 @@ import { buildPaginationItems, type PaginationItem } from './pagination-items';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <nav aria-label="Product pages" class="flex items-center justify-center gap-[--spacing-inline-xs]">
+    <nav aria-label="Product pages" class="flex items-center justify-center gap-[var(--spacing-inline-xs)]">
       <button
         type="button"
         class="min-h-[44px] min-w-[44px] rounded-md px-3 text-body disabled:opacity-50"

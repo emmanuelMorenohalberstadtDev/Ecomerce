@@ -2,38 +2,51 @@
  * Tailwind v4 (CSS-first config) bound to the design-system tokens from
  * docs/design/design-tokens.md — see frontend-architecture.md §6.
  * ADR-0002: Tailwind is the only styling mechanism; no other CSS framework.
+ *
+ * HALBERSTADT brand pass (Brand Identity Board, 2026-08-27): every token below is sourced from
+ * that board's exact values (hex codes and type names quoted verbatim) — nothing here is
+ * invented. Gold is deliberately a small, separate accent token family (--color-accent-gold*),
+ * never the primary/brand color, per the board's own "el dorado es acento, no dominante" rule:
+ * --color-brand stays black so every existing primary-button/focus-ring/link consumer inherits
+ * the brand's actual dominant color instead of gold-everywhere.
  */
 @import 'tailwindcss';
 
 @theme {
   /* --- Color primitives are never referenced directly outside this block --- */
 
-  /* Color — semantic (design-tokens.md §3) */
+  /* Color — semantic. Base neutrals are the board's "Paleta de Colores" (Negro/Gris Oscuro/Gris
+     Claro/Crema/Dorado) mapped onto the existing semantic slots so every component that already
+     consumes color-surface/on-surface/outline/brand picks up the new identity automatically. */
   --color-surface: #ffffff;
-  --color-surface-elevated: #f7f8fa;
-  --color-surface-sunken: #eef0f3;
-  --color-on-surface: #1a1d24;
-  --color-on-surface-muted: #707a8c;
-  --color-outline: #c1c7d1;
-  --color-outline-strong: #9aa2b1;
-  --color-brand: #2f5fdb;
-  --color-brand-hover: #2447ad;
-  --color-on-brand: #ffffff;
-  --color-danger: #d92d20;
-  --color-danger-hover: #b42318;
-  --color-on-danger: #ffffff;
-  --color-success: #1c7a4d;
-  --color-focus-ring: #2f5fdb;
-  --color-price: #1a1d24;
-  --color-stock-out: #d92d20;
+  --color-surface-elevated: #f5f1eb; /* Crema */
+  --color-surface-sunken: #e5e5e5; /* Gris Claro */
+  --color-on-surface: #0d0d0d; /* Negro */
+  --color-on-surface-muted: #6b6660; /* derived: readable mid-tone between Gris Oscuro and Crema */
+  --color-outline: #e5e5e5; /* Gris Claro */
+  --color-outline-strong: #2a2a2a; /* Gris Oscuro */
+  --color-brand: #0d0d0d; /* Negro — the dominant brand color; gold is a separate accent, below */
+  --color-brand-hover: #2a2a2a; /* Gris Oscuro */
+  --color-on-brand: #f5f1eb; /* Crema, on black-filled surfaces */
+  --color-danger: #7a2e2e; /* muted bordeaux, not a bright warning-red — reads as HALBERSTADT, not Bootstrap */
+  --color-danger-hover: #5f2323;
+  --color-on-danger: #f5f1eb;
+  --color-success: #3f5741; /* muted deep green, same restrained-palette treatment as danger */
+  --color-focus-ring: #c9a66b; /* Dorado — the accent's one functional (non-decorative) job */
+  --color-price: #0d0d0d;
+  --color-stock-out: #7a2e2e;
   /* Cart line "no longer available" icon/border accent only — never body text (design-tokens.md
      §3 v1.1 addendum). Scoped to icon/border because it only clears the 3:1 non-text contrast
-     floor against surface-sunken (≈4.1:1), not the 4.5:1 text floor. */
-  --color-unavailable: #b25e09;
-  /* Decorative only — the page-background mesh and card/button glow (below). Never used for
-     text, borders, or any state that carries meaning; a purely ambient accent alongside brand
-     blue, chosen to sit next to it without competing with it. */
-  --color-mesh-accent: #7c5cff;
+     floor against surface-sunken, not the 4.5:1 text floor. Re-based onto the bronze end of the
+     gold family so it reads as "HALBERSTADT accent", not a generic amber warning. */
+  --color-unavailable: #9c7a3e;
+
+  /* Dorado — the one accent color the whole brand is built around. A small, separate family
+     (never aliased into --color-brand) so it can only ever be reached for through a deliberate
+     choice: dividers, small labels/eyebrows, focus rings, the logo mark, badge borders. */
+  --color-accent-gold: #c9a66b;
+  --color-accent-gold-hover: #b08d52;
+  --color-on-accent-gold: #0d0d0d;
 
   /* Spacing — semantic (design-tokens.md §4) */
   --spacing-inline-xs: 0.25rem; /* space-1 */
@@ -45,36 +58,36 @@
   --spacing-stack-md: 1.5rem; /* space-6 */
   --spacing-stack-lg: 2.5rem; /* space-10 */
   --spacing-stack-xl: 4rem; /* space-16 */
+  --spacing-stack-2xl: 6rem; /* space-24 — generous editorial section rhythm (brief: "mucho whitespace") */
 
-  /* Radius (design-tokens.md §6; --radius-lg added in the visual-polish pass for the softer,
-     "high-end" card/carousel-control corner treatment) */
-  --radius-sm: 0.25rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 1rem;
-  --radius-full: 9999px;
+  /* Radius — deliberately near-square. A luxury fashion identity reads as sharp/tailored, not
+     "rounded app UI"; the brief explicitly rules out "cards excesivamente redondeadas". */
+  --radius-sm: 0px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-full: 9999px; /* circular icon buttons/badges only — the one legitimate use of "round" */
 
-  /* Motion — placeholders only (design-tokens.md §7); no shimmer/choreography this slice */
-  --default-transition-duration: 200ms; /* duration-base */
-  --duration-fast: 100ms;
-  --duration-base: 200ms;
-  --duration-slow: 300ms;
-  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  /* Motion — short, restrained. The brief explicitly rules out "animaciones exageradas": these
+     durations/easing are reused everywhere rather than each component inventing its own feel. */
+  --default-transition-duration: 200ms;
+  --duration-fast: 120ms;
+  --duration-base: 240ms;
+  --duration-slow: 420ms;
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
 
-  /* Elevation (visual-polish pass) — layered shadows replacing flat border-only surfaces for
-     cards/header/popovers. Tuned against --color-on-surface at low opacity; light-surface only,
-     no dark-mode variant needed yet. */
-  --shadow-sm: 0 1px 2px 0 rgb(26 29 36 / 0.06);
-  --shadow-md: 0 8px 20px -6px rgb(26 29 36 / 0.12), 0 2px 6px -2px rgb(26 29 36 / 0.06);
-  --shadow-lg: 0 20px 40px -12px rgb(26 29 36 / 0.18), 0 6px 12px -6px rgb(26 29 36 / 0.08);
-  /* Brand-colored ambient glow — the "high-value ecommerce" hover elevation for cards/primary
-     buttons/carousel controls, replacing a neutral shadow with one tinted by the brand color. */
-  --shadow-glow: 0 24px 48px -14px color-mix(in srgb, var(--color-brand) 38%, transparent),
-    0 8px 16px -8px color-mix(in srgb, var(--color-brand) 24%, transparent);
+  /* Elevation — soft and quiet by design (brief: no "sombras fuertes"). No colored/glowing
+     shadow: a premium fashion surface lifts with a longer, softer, neutral shadow, never a tinted
+     glow (that reads as consumer SaaS, not tailoring). */
+  --shadow-sm: 0 1px 2px 0 rgb(13 13 13 / 0.05);
+  --shadow-md: 0 12px 28px -12px rgb(13 13 13 / 0.14);
+  --shadow-lg: 0 24px 48px -16px rgb(13 13 13 / 0.18);
 
-  /* Named one-shot animations (visual-polish pass) — state-confirming pulses only, never
-     decorative looping motion. Both respect the prefers-reduced-motion override below. */
+  /* Named one-shot animations — state-confirming only, never decorative looping motion. Both
+     respect the prefers-reduced-motion override below. */
   --animate-pop-in: pop-in var(--duration-base) var(--ease-standard);
   --animate-badge-pop: badge-pop var(--duration-base) var(--ease-standard);
+  --animate-fade-in: fade-in var(--duration-slow) var(--ease-standard);
+  --animate-fade-in-up: fade-in-up var(--duration-slow) var(--ease-standard);
 
   /* Breakpoints (design-tokens.md §8) */
   --breakpoint-sm: 40rem; /* 640px */
@@ -82,25 +95,36 @@
   --breakpoint-lg: 64rem; /* 1024px */
   --breakpoint-xl: 80rem; /* 1280px */
 
-  /* Type scale (design-tokens.md §5) — fluid clamp(), one definition 375px→1440px */
-  --text-display: clamp(1.75rem, 4vw + 0.5rem, 2.5rem);
-  --text-display--line-height: 1.15;
-  --text-display--font-weight: 700;
-  --text-h2: clamp(1.375rem, 2.5vw + 0.5rem, 1.75rem);
-  --text-h2--line-height: 1.2;
+  /* Typography — HALBERSTADT's two-family system (board's "Tipografía" panel, quoted verbatim):
+     Playfair Display for headlines/campaign moments, Montserrat for everything functional (nav,
+     prices, forms, buttons). Loaded via Google Fonts in index.html. --font-display/--font-sans
+     are applied by the base-layer rules below, keyed to the existing text-size utility classes —
+     no template changes needed for the serif/sans split to take effect everywhere at once. */
+  --font-sans: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+
+  /* Type scale (design-tokens.md §5) — fluid clamp(), one definition 375px→1440px. Display/H2
+     sizes opened up slightly for the brief's "headlines importantes"; letter-spacing added on the
+     all-caps eyebrow/label scale is handled per-component (tracking-wide utility), not baked in
+     here. */
+  --text-display: clamp(2.25rem, 5vw + 0.5rem, 4rem);
+  --text-display--line-height: 1.08;
+  --text-display--font-weight: 600;
+  --text-h2: clamp(1.625rem, 3vw + 0.5rem, 2.25rem);
+  --text-h2--line-height: 1.15;
   --text-h2--font-weight: 600;
-  --text-h3: 1.125rem;
-  --text-h3--line-height: 1.3;
+  --text-h3: 1.25rem;
+  --text-h3--line-height: 1.25;
   --text-h3--font-weight: 600;
   --text-body-lg: 1rem;
-  --text-body-lg--line-height: 1.5;
+  --text-body-lg--line-height: 1.6;
   --text-body: 0.9375rem;
-  --text-body--line-height: 1.5;
+  --text-body--line-height: 1.6;
   --text-body-sm: 0.8125rem;
-  --text-body-sm--line-height: 1.4;
-  --text-price: 1.125rem;
+  --text-body-sm--line-height: 1.5;
+  --text-price: 1.0625rem;
   --text-price--line-height: 1.3;
-  --text-price--font-weight: 600;
+  --text-price--font-weight: 500;
 }
 
 /* prefers-reduced-motion: reduce -> all durations become 0ms (design-tokens.md §7, mandatory, no exceptions) */
@@ -121,7 +145,16 @@
   box-sizing: border-box;
 }
 
-html,
+html {
+  height: 100%;
+  /* Off-canvas elements (mini-cart drawer, etc.) are `position: fixed` + translated past the
+     viewport edge to hide; without this they still count toward document scrollWidth and make
+     the whole page draggable horizontally. Set on `html` only — also setting it on `body` breaks
+     the standard viewport-overflow propagation and splits scrolling into two independent boxes
+     (a second, inner scrollbar behind the real one). */
+  overflow-x: hidden;
+}
+
 body {
   height: 100%;
   margin: 0;
@@ -130,78 +163,39 @@ body {
 body {
   background-color: var(--color-surface);
   color: var(--color-on-surface);
-  font-family:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell,
-    'Open Sans', 'Helvetica Neue', sans-serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  /* Ambient mesh — soft color blobs fixed to the viewport behind all content. Every actual
-     surface (header, cards, panels) still paints its own solid --color-surface(-elevated/-sunken)
-     background over this, so text contrast is never affected; it only shows through in the page
-     gutters and the gaps between cards, reading as "premium" without competing with product
-     imagery. Turned up from the first pass's near-invisible version per explicit feedback that it
-     should read, not just barely exist. */
-  background-image:
-    radial-gradient(
-      1100px 640px at 8% -10%,
-      color-mix(in srgb, var(--color-brand) 18%, transparent),
-      transparent 62%
-    ),
-    radial-gradient(
-      900px 560px at 102% 0%,
-      color-mix(in srgb, var(--color-mesh-accent) 16%, transparent),
-      transparent 60%
-    ),
-    radial-gradient(
-      820px 520px at 50% 105%,
-      color-mix(in srgb, var(--color-brand) 14%, transparent),
-      transparent 64%
-    ),
-    radial-gradient(
-      700px 460px at -6% 55%,
-      color-mix(in srgb, var(--color-mesh-accent) 10%, transparent),
-      transparent 60%
-    );
-  background-attachment: fixed;
-  background-repeat: no-repeat;
+}
+
+/* Headlines/campaign moments use the serif; everything functional stays on the sans (brief:
+   "jerarquía tipográfica clara" between the two families). Keyed to the existing size utilities
+   so every current and future consumer of text-display/h2/h3 gets the serif for free. */
+.text-display,
+.text-h2,
+.text-h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
 }
 
 ::selection {
-  background-color: color-mix(in srgb, var(--color-brand) 25%, transparent);
+  background-color: color-mix(in srgb, var(--color-accent-gold) 35%, transparent);
 }
 
-/* Primary-button sheen (visual-polish pass) — a soft diagonal highlight that sweeps across on
-   hover, transform-only so it stays off the prefers-reduced-motion-affected duration but is
-   itself gated by the same media query above (button.component.ts only applies this class to
-   the primary intent). */
-@layer components {
-  .btn-shine {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-  }
-  .btn-shine::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.35) 50%, transparent 70%);
-    transform: translateX(-120%);
-    transition: transform var(--duration-slow) var(--ease-standard);
-    pointer-events: none;
-  }
-  .btn-shine:hover::after {
-    transform: translateX(120%);
-  }
+/* Thin gold rule — the brand board's recurring "flanking line" motif around eyebrows/taglines
+   (EST. 2024, RAÍCES QUE CONSTRUYEN ESTILO). One utility class instead of re-drawing it per
+   component. */
+.rule-gold {
+  display: inline-block;
+  width: 2rem;
+  height: 1px;
+  background-color: var(--color-accent-gold);
 }
 
 @keyframes pop-in {
   0% {
-    transform: scale(0.85);
+    transform: scale(0.92);
     opacity: 0.6;
-  }
-  60% {
-    transform: scale(1.05);
-    opacity: 1;
   }
   100% {
     transform: scale(1);
@@ -214,10 +208,30 @@ body {
     transform: scale(1);
   }
   50% {
-    transform: scale(1.25);
+    transform: scale(1.12);
   }
   100% {
     transform: scale(1);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 

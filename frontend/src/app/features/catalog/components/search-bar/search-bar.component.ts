@@ -20,7 +20,7 @@ import { debounceTime, distinctUntilChanged, map } from 'rxjs';
   imports: [ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <form role="search" class="flex gap-[--spacing-inline-sm]" [formGroup]="form" (ngSubmit)="onSubmit()">
+    <form role="search" class="flex gap-[var(--spacing-inline-sm)]" [formGroup]="form" (ngSubmit)="onSubmit()">
       <div class="relative flex-1">
         <label for="product-search" class="sr-only">Search products</label>
         <input
@@ -29,7 +29,7 @@ import { debounceTime, distinctUntilChanged, map } from 'rxjs';
           [formControl]="control"
           placeholder="Search products"
           data-testid="search-input"
-          class="min-h-[44px] w-full rounded-sm border border-outline px-3 pr-10 text-body outline-none transition-colors duration-[--duration-fast] hover:border-outline-strong focus-visible:border-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--color-focus-ring]"
+          class="min-h-[44px] w-full rounded-sm border border-outline px-3 pr-10 text-body outline-none transition-colors duration-[var(--duration-fast)] hover:border-outline-strong focus-visible:border-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
         />
         @if (control.value) {
           <button
@@ -46,7 +46,7 @@ import { debounceTime, distinctUntilChanged, map } from 'rxjs';
       <button
         type="submit"
         data-testid="search-submit-button"
-        class="min-h-[44px] rounded-md bg-brand px-4 text-body font-medium text-on-brand transition-colors duration-[--duration-fast] hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--color-focus-ring]"
+        class="min-h-[44px] rounded-md bg-brand px-4 text-body font-medium text-on-brand transition-colors duration-[var(--duration-fast)] hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
       >
         Search
       </button>
