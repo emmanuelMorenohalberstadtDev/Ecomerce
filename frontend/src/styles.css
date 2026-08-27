@@ -54,6 +54,18 @@
   --duration-slow: 300ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 
+  /* Elevation (visual-polish pass) — layered shadows replacing flat border-only surfaces for
+     cards/header/popovers. Tuned against --color-on-surface at low opacity; light-surface only,
+     no dark-mode variant needed yet. */
+  --shadow-sm: 0 1px 2px 0 rgb(26 29 36 / 0.06);
+  --shadow-md: 0 8px 20px -6px rgb(26 29 36 / 0.12), 0 2px 6px -2px rgb(26 29 36 / 0.06);
+  --shadow-lg: 0 20px 40px -12px rgb(26 29 36 / 0.18), 0 6px 12px -6px rgb(26 29 36 / 0.08);
+
+  /* Named one-shot animations (visual-polish pass) — state-confirming pulses only, never
+     decorative looping motion. Both respect the prefers-reduced-motion override below. */
+  --animate-pop-in: pop-in var(--duration-base) var(--ease-standard);
+  --animate-badge-pop: badge-pop var(--duration-base) var(--ease-standard);
+
   /* Breakpoints (design-tokens.md §8) */
   --breakpoint-sm: 40rem; /* 640px */
   --breakpoint-md: 48rem; /* 768px */
@@ -111,6 +123,39 @@ body {
   font-family:
     -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell,
     'Open Sans', 'Helvetica Neue', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background-color: color-mix(in srgb, var(--color-brand) 25%, transparent);
+}
+
+@keyframes pop-in {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.6;
+  }
+  60% {
+    transform: scale(1.05);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes badge-pop {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 /* Visually-hidden utility for sr-only text (design spec: Price sr-only prefix, Skeleton labels, etc.) */

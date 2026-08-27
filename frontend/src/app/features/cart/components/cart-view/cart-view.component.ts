@@ -48,7 +48,7 @@ const NOTICE_AUTO_DISMISS_MS = 4000;
       @if (notice(); as message) {
         <div
           role="status"
-          class="mt-[--spacing-stack-sm] rounded-md border border-outline bg-surface-elevated p-[--spacing-stack-sm] text-body text-on-surface"
+          class="mt-[--spacing-stack-sm] animate-pop-in rounded-md border border-outline bg-surface-elevated p-[--spacing-stack-sm] text-body text-on-surface shadow-sm"
           data-testid="cart-notice"
         >
           {{ message }}
@@ -89,26 +89,28 @@ const NOTICE_AUTO_DISMISS_MS = 4000;
           />
         </div>
       } @else {
-        <div class="mt-[--spacing-stack-md] overflow-x-auto">
-          <table class="w-full border-collapse max-md:block" data-testid="cart-table">
-            <caption class="sr-only">Cart items</caption>
-            <thead class="max-md:hidden">
-              <tr>
-                <th scope="col" class="p-[--spacing-stack-sm] text-left text-body-sm text-on-surface-muted">Product</th>
-                <th scope="col" class="p-[--spacing-stack-sm] text-left text-body-sm text-on-surface-muted">Unit price</th>
-                <th scope="col" class="p-[--spacing-stack-sm] text-left text-body-sm text-on-surface-muted">Quantity</th>
-                <th scope="col" class="p-[--spacing-stack-sm] text-left text-body-sm text-on-surface-muted">Line total</th>
-                <th scope="col" class="sr-only">Remove</th>
-              </tr>
-            </thead>
-            <tbody class="max-md:block">
-              @for (line of cartStore.items(); track line.productId) {
-                <tr app-cart-line-item [line]="line" (notice)="onLineNotice($event)" (removed)="onLineRemoved($event)"></tr>
-              }
-            </tbody>
-          </table>
+        <div class="mt-[--spacing-stack-md] rounded-md border border-outline bg-surface-elevated p-[--spacing-stack-sm] shadow-sm">
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse max-md:block" data-testid="cart-table">
+              <caption class="sr-only">Cart items</caption>
+              <thead class="max-md:hidden">
+                <tr>
+                  <th scope="col" class="p-[--spacing-stack-sm] text-left text-body-sm text-on-surface-muted">Product</th>
+                  <th scope="col" class="p-[--spacing-stack-sm] text-left text-body-sm text-on-surface-muted">Unit price</th>
+                  <th scope="col" class="p-[--spacing-stack-sm] text-left text-body-sm text-on-surface-muted">Quantity</th>
+                  <th scope="col" class="p-[--spacing-stack-sm] text-left text-body-sm text-on-surface-muted">Line total</th>
+                  <th scope="col" class="sr-only">Remove</th>
+                </tr>
+              </thead>
+              <tbody class="max-md:block">
+                @for (line of cartStore.items(); track line.productId) {
+                  <tr app-cart-line-item [line]="line" (notice)="onLineNotice($event)" (removed)="onLineRemoved($event)"></tr>
+                }
+              </tbody>
+            </table>
+          </div>
 
-          <div class="mt-[--spacing-stack-sm] flex flex-col items-end gap-[--spacing-inline-xs]">
+          <div class="mt-[--spacing-stack-sm] flex flex-col items-end gap-[--spacing-inline-xs] border-t border-outline pt-[--spacing-stack-sm]">
             <div class="flex items-center gap-[--spacing-inline-sm]">
               <span class="text-body text-on-surface">Subtotal</span>
               @if (cartStore.subtotal(); as subtotal) {

@@ -31,7 +31,7 @@ const TRANSIENT_MESSAGE_MS = 2000;
 
       @if (state() === 'capped') {
         <p
-          class="flex items-center gap-1 text-body-sm text-on-surface-muted"
+          class="flex animate-pop-in items-center gap-1 text-body-sm text-on-surface-muted"
           data-testid="add-to-cart-capped"
         >
           <span aria-hidden="true">&#8505;</span>
@@ -40,7 +40,7 @@ const TRANSIENT_MESSAGE_MS = 2000;
       }
 
       @if (state() === 'unavailable') {
-        <div data-testid="add-to-cart-unavailable">
+        <div class="animate-pop-in" data-testid="add-to-cart-unavailable">
           <app-error-retry-panel
             density="inline"
             [showRetry]="false"
@@ -50,7 +50,7 @@ const TRANSIENT_MESSAGE_MS = 2000;
       }
 
       @if (state() === 'error') {
-        <div data-testid="add-to-cart-error">
+        <div class="animate-pop-in" data-testid="add-to-cart-error">
           <app-error-retry-panel
             density="inline"
             message="Couldn't add this item — try again."

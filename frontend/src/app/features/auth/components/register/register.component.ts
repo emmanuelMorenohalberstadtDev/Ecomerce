@@ -36,6 +36,7 @@ import { FieldComponent } from '../../../../shared/ui/field/field.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mx-auto max-w-[400px] px-[--spacing-inline-md] py-[--spacing-stack-xl]">
+      <div class="rounded-md border border-outline bg-surface-elevated p-[--spacing-stack-md] shadow-sm">
       @if (outcome()) {
         <h1 #outcomeHeading tabindex="-1" class="text-h2 text-on-surface outline-none" data-testid="register-outcome-heading">
           Check your next step
@@ -101,6 +102,7 @@ import { FieldComponent } from '../../../../shared/ui/field/field.component';
           </app-button>
         </form>
       }
+      </div>
     </div>
   `,
 })

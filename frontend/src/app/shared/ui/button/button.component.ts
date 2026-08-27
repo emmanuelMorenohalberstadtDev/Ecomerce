@@ -40,13 +40,14 @@ export class ButtonComponent {
   protected readonly classes = computed(() => {
     const base =
       'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md px-4 text-body font-medium ' +
-      'transition-colors duration-[--duration-fast] focus-visible:outline focus-visible:outline-2 ' +
-      'focus-visible:outline-offset-2 focus-visible:outline-[--color-focus-ring] ' +
-      'disabled:pointer-events-none disabled:opacity-50';
+      'transition-[color,background-color,border-color,box-shadow,transform] duration-[--duration-fast] ' +
+      'ease-[--ease-standard] focus-visible:outline focus-visible:outline-2 ' +
+      'focus-visible:outline-offset-2 focus-visible:outline-[--color-focus-ring] active:scale-95 ' +
+      'disabled:pointer-events-none disabled:opacity-50 disabled:active:scale-100';
     const intentClasses =
       this.intent() === 'primary'
-        ? 'bg-brand text-on-brand hover:bg-brand-hover active:bg-brand-hover'
-        : 'border border-outline text-on-surface hover:bg-surface-elevated active:bg-surface-elevated';
+        ? 'bg-brand text-on-brand shadow-sm hover:bg-brand-hover hover:shadow-md active:bg-brand-hover'
+        : 'border border-outline text-on-surface hover:border-outline-strong hover:bg-surface-elevated active:bg-surface-elevated';
     return `${base} ${intentClasses}`;
   });
 }

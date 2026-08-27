@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CartStore } from '../../../core/cart/cart-store';
 
@@ -29,6 +29,7 @@ import { CartStore } from '../../../core/cart/cart-store';
         <span
           aria-hidden="true"
           data-testid="header-cart-count"
+          [class.animate-badge-pop]="justIncremented()"
           class="inline-flex min-h-[20px] min-w-[20px] items-center justify-center rounded-full bg-brand px-[--spacing-inline-xs] text-body-sm font-medium text-on-brand"
         >
           {{ itemCount() }}
@@ -45,4 +46,26 @@ export class CartBadgeComponent {
   protected readonly accessibleLabel = computed(() =>
     this.itemCount() > 0 ? `Cart, ${this.itemCount()} items` : 'Cart, empty',
   );
+
+  /** Draws the eye to a real state change — never fires on first load or a decrease (removal
+   * already gets its own live-region announcement, not a visual pulse). `animate-badge-pop`'s
+   * `prefers-reduced-motion` fallback (styles.css) makes this a no-op animation-wise either way. */
+  protected readonly justIncremented = signal(false);
+  private previousItemCount = this.itemCount();
+  private popTimer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor() {
+    effect(() => {
+      const count = this.itemCount();
+      if (count > this.previousItemCount) {
+        clearTimeout(this.popTimer);
+        this.justIncremented.set(false);
+        queueMicrotask(() => {
+          this.justIncremented.set(true);
+          this.popTimer = setTimeout(() => this.justIncremented.set(false), 200);
+        });
+      }
+      this.previousItemCount = count;
+    });
+  }
 }

@@ -39,7 +39,7 @@ let nextUid = 0;
           [attr.aria-label]="'Decrease quantity for ' + productName()"
           [disabled]="!canDecrement()"
           [attr.data-testid]="testId() ? testId() + '-decrement' : null"
-          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-outline text-body font-medium text-on-surface transition-colors duration-[--duration-fast] hover:bg-surface-elevated focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--color-focus-ring] disabled:pointer-events-none disabled:opacity-50"
+          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-outline text-body font-medium text-on-surface transition-[background-color,border-color,transform] duration-[--duration-fast] ease-[--ease-standard] hover:border-outline-strong hover:bg-surface-elevated active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--color-focus-ring] disabled:pointer-events-none disabled:opacity-50 disabled:active:scale-100"
           (click)="decrement()"
         >
           &minus;
@@ -65,7 +65,7 @@ let nextUid = 0;
           [attr.aria-label]="'Increase quantity for ' + productName()"
           [disabled]="!canIncrement()"
           [attr.data-testid]="testId() ? testId() + '-increment' : null"
-          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-outline text-body font-medium text-on-surface transition-colors duration-[--duration-fast] hover:bg-surface-elevated focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--color-focus-ring] disabled:pointer-events-none disabled:opacity-50"
+          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-outline text-body font-medium text-on-surface transition-[background-color,border-color,transform] duration-[--duration-fast] ease-[--ease-standard] hover:border-outline-strong hover:bg-surface-elevated active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--color-focus-ring] disabled:pointer-events-none disabled:opacity-50 disabled:active:scale-100"
           (click)="increment()"
         >
           +

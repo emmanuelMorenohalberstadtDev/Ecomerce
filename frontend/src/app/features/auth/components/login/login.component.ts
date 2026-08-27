@@ -35,6 +35,7 @@ import { FieldComponent } from '../../../../shared/ui/field/field.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mx-auto max-w-[400px] px-[--spacing-inline-md] py-[--spacing-stack-xl]">
+      <div class="rounded-md border border-outline bg-surface-elevated p-[--spacing-stack-md] shadow-sm">
       <h1 #heading tabindex="-1" class="text-h2 text-on-surface outline-none">Log in</h1>
 
       @if (serviceErrorMessage(); as message) {
@@ -85,6 +86,7 @@ import { FieldComponent } from '../../../../shared/ui/field/field.component';
           Log in
         </app-button>
       </form>
+      </div>
     </div>
   `,
 })

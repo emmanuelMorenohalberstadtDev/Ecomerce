@@ -22,7 +22,7 @@ import type { Product } from '../../models/product.model';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="rounded-md border border-outline bg-surface-elevated p-[--spacing-stack-sm] transition-colors duration-[--duration-fast] hover:border-outline-strong active:border-brand"
+      class="rounded-md border border-outline bg-surface-elevated p-[--spacing-stack-sm] shadow-sm transition-[transform,box-shadow,border-color] duration-[--duration-base] ease-[--ease-standard] hover:-translate-y-0.5 hover:border-outline-strong hover:shadow-md active:translate-y-0"
     >
       <a
         [routerLink]="['/catalog', product().id]"
@@ -39,7 +39,7 @@ import type { Product } from '../../models/product.model';
               height="400"
               [priority]="priority()"
               [alt]="product().name"
-              class="h-full w-full object-cover"
+              class="h-full w-full object-cover transition-transform duration-[--duration-slow] ease-[--ease-standard] group-hover:scale-105"
               [class.opacity-60]="isOutOfStock()"
             />
           } @else {

@@ -91,7 +91,7 @@ import { ProductApiService } from '../../services/product-api.service';
         </div>
       } @else if (productResource.hasValue() && productResource.value(); as product) {
         <div class="mt-[--spacing-stack-md] grid gap-[--spacing-stack-md] md:grid-cols-2">
-          <div class="aspect-square w-full overflow-hidden rounded-md bg-surface-sunken md:sticky md:top-4 md:self-start">
+          <div class="aspect-square w-full overflow-hidden rounded-md bg-surface-sunken shadow-sm md:sticky md:top-4 md:self-start">
             @if (image(); as img) {
               <img
                 [ngSrc]="img.imageUrl"

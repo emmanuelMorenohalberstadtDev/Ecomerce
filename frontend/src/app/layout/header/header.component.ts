@@ -25,9 +25,13 @@ import { CartBadgeComponent } from './cart-badge/cart-badge.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header
-      class="flex items-center justify-between border-b border-outline bg-surface-elevated px-[--spacing-inline-lg] py-[--spacing-stack-sm]"
+      class="sticky top-0 z-10 flex items-center justify-between border-b border-outline bg-surface-elevated px-[--spacing-inline-lg] py-[--spacing-stack-sm] shadow-sm"
     >
-      <a routerLink="/catalog" class="text-h3 font-semibold text-on-surface" data-testid="header-home-link">
+      <a
+        routerLink="/catalog"
+        class="text-h3 font-semibold text-on-surface transition-colors duration-[--duration-fast] hover:text-brand"
+        data-testid="header-home-link"
+      >
         Store
       </a>
 
@@ -58,7 +62,11 @@ import { CartBadgeComponent } from './cart-badge/cart-badge.component';
             Log out
           </app-button>
         } @else {
-          <a routerLink="/auth/login" class="text-body text-brand" data-testid="header-login-link">
+          <a
+            routerLink="/auth/login"
+            class="text-body font-medium text-brand transition-colors duration-[--duration-fast] hover:text-brand-hover hover:underline"
+            data-testid="header-login-link"
+          >
             Log in
           </a>
         }

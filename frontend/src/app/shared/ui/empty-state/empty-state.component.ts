@@ -15,7 +15,12 @@ import { ButtonComponent } from '../button/button.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-col items-center gap-[--spacing-stack-sm] py-[--spacing-stack-lg] text-center">
-      <span aria-hidden="true" class="text-4xl text-on-surface-muted">&#9723;</span>
+      <span
+        aria-hidden="true"
+        class="flex h-16 w-16 items-center justify-center rounded-full bg-surface-sunken text-3xl text-on-surface-muted"
+      >
+        &#9723;
+      </span>
       <h2 tabindex="-1" class="text-h3 text-on-surface outline-none">{{ title() }}</h2>
       <p class="max-w-prose text-body text-on-surface-muted">{{ body() }}</p>
       @if (actionLabel(); as label) {

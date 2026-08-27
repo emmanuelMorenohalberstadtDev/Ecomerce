@@ -103,7 +103,7 @@ import { QuantityStepperComponent } from '../../../../shared/ui/quantity-stepper
         [attr.aria-busy]="removeBusy() ? 'true' : null"
         [disabled]="removeBusy()"
         [attr.data-testid]="'cart-remove-line-' + line().productId"
-        class="inline-flex min-h-[44px] items-center gap-[--spacing-inline-xs] rounded-md border border-outline px-[--spacing-inline-sm] text-body text-on-surface transition-colors duration-[--duration-fast] hover:bg-surface-elevated focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--color-focus-ring] disabled:pointer-events-none disabled:opacity-50"
+        class="inline-flex min-h-[44px] items-center gap-[--spacing-inline-xs] rounded-md border border-outline px-[--spacing-inline-sm] text-body text-on-surface transition-[background-color,border-color,color,transform] duration-[--duration-fast] ease-[--ease-standard] hover:border-danger hover:bg-surface-elevated hover:text-danger active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--color-focus-ring] disabled:pointer-events-none disabled:opacity-50 disabled:active:scale-100"
         (click)="onRemove()"
       >
         <span aria-hidden="true">&#10005;</span>
