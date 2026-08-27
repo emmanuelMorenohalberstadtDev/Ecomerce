@@ -18,6 +18,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -66,9 +67,18 @@ import java.util.function.Supplier;
  * runs once at startup on the main thread). {@code admin_audit_log.actor_id} carries no FK to
  * {@code users} (log must outlive the user row — V001 §8), so attributing these rows to a
  * synthetic, non-account id is valid and clearly distinguishable from a real admin action.
+ *
+ * <p><strong>{@code @Order(10)}:</strong> runs before {@code cart.infrastructure.config.dev
+ * .CartDevDataSeeder} ({@code @Order(20)}) and {@code CatalogCartDemoRetireSeeder}
+ * ({@code @Order(30)}), which together seed the cart epic's "product retired after being added to
+ * a cart" fixture (epic-cart.md risk row, ST-203/204/205) — this class must create
+ * {@code CatalogSeedFixtures.CART_DEMO_RETIRE_AFTER_ADD} as ACTIVE before the cart seeder can add
+ * it to a demo cart. All three previously ran unordered because neither pre-existing seeder
+ * depended on the other's data; this is the first ordering dependency introduced between them.
  */
 @Component
 @Profile("seed")
+@Order(10)
 public class CatalogDevDataSeeder implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(CatalogDevDataSeeder.class);
@@ -104,10 +114,16 @@ public class CatalogDevDataSeeder implements ApplicationRunner {
             seedProducts(categoryIds.get(CatalogSeedFixtures.FOOTWEAR), CatalogSeedFixtures.FOOTWEAR_ACTIVE);
             seedRetiredProduct(categoryIds.get(CatalogSeedFixtures.FOOTWEAR));
             seedProducts(categoryIds.get(CatalogSeedFixtures.APPAREL), CatalogSeedFixtures.APPAREL_ACTIVE);
+            // Seeded ACTIVE only — deliberately NOT retired here. See CatalogSeedFixtures
+            // .CART_DEMO_RETIRE_AFTER_ADD javadoc: CartDevDataSeeder (@Order(20)) adds it to a
+            // demo cart while ACTIVE, then CatalogCartDemoRetireSeeder (@Order(30)) retires it.
+            seedProducts(categoryIds.get(CatalogSeedFixtures.FOOTWEAR),
+                    List.of(CatalogSeedFixtures.CART_DEMO_RETIRE_AFTER_ADD));
         });
 
         log.info("seed profile: catalog fixture data ready "
-                + "(3 categories incl. 1 empty; 30 ACTIVE + 1 RETIRED product)");
+                + "(3 categories incl. 1 empty; 30 ACTIVE + 1 RETIRED product; "
+                + "+1 ACTIVE cart-unavailable-demo product pending retirement by later seeders)");
     }
 
     private Map<String, CategoryId> seedCategories() {

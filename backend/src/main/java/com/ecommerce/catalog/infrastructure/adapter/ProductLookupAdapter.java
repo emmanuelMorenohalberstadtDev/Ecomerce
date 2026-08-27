@@ -2,6 +2,7 @@ package com.ecommerce.catalog.infrastructure.adapter;
 
 import com.ecommerce.catalog.application.port.ProductLookupPort;
 import com.ecommerce.catalog.domain.model.Product;
+import com.ecommerce.catalog.domain.model.Sku;
 import com.ecommerce.catalog.domain.port.out.ProductRepository;
 import com.ecommerce.shared.id.ProductId;
 import org.springframework.stereotype.Component;
@@ -39,6 +40,13 @@ public class ProductLookupAdapter implements ProductLookupPort {
     @Override
     public Optional<ProductSummary> findActiveById(ProductId id) {
         return productRepository.findById(id)
+                .filter(Product::isActive)
+                .map(p -> new ProductSummary(p.getId(), p.getName(), p.getBasePrice()));
+    }
+
+    @Override
+    public Optional<ProductSummary> findActiveBySku(String sku) {
+        return productRepository.findBySku(new Sku(sku))
                 .filter(Product::isActive)
                 .map(p -> new ProductSummary(p.getId(), p.getName(), p.getBasePrice()));
     }

@@ -42,6 +42,23 @@ public interface ProductLookupPort {
      */
     Optional<ProductSummary> findActiveById(ProductId id);
 
+    /**
+     * Looks up a product by SKU, but only if it is currently ACTIVE. Same ACTIVE-only,
+     * empty-for-RETIRED-or-nonexistent contract as {@link #findActiveById}.
+     *
+     * <p>Added for {@code cart.infrastructure.config.dev.CartDevDataSeeder} — a cross-context
+     * consumer that only knows a seed fixture's stable SKU (catalog assigns product ids
+     * server-side, so a seeder outside catalog cannot predict them) and needs the resulting id to
+     * add that product to a demo cart. Read-only, additive, same sanctioned crossing point as
+     * {@link #findActiveById} — no new dependency direction introduced.
+     *
+     * @param sku the product's SKU, exactly as {@code catalog.domain.model.Sku} normalizes it
+     *            (trimmed, uppercased)
+     * @return the product's public summary if it exists and is ACTIVE; {@link Optional#empty()}
+     *         otherwise (nonexistent or RETIRED)
+     */
+    Optional<ProductSummary> findActiveBySku(String sku);
+
     /** Minimal, read-only projection of a product for cross-context consumers. */
     record ProductSummary(ProductId id, String name, Money price) {
 

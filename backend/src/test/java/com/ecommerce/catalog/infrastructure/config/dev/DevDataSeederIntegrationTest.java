@@ -2,6 +2,10 @@ package com.ecommerce.catalog.infrastructure.config.dev;
 
 import com.ecommerce.auth.domain.model.Email;
 import com.ecommerce.auth.domain.port.out.UserAccountRepository;
+import com.ecommerce.cart.domain.model.Cart;
+import com.ecommerce.cart.domain.model.CartLine;
+import com.ecommerce.cart.domain.port.out.CartRepository;
+import com.ecommerce.cart.infrastructure.config.dev.CartDevDataSeeder;
 import com.ecommerce.catalog.domain.model.Category;
 import com.ecommerce.catalog.domain.model.CategoryId;
 import com.ecommerce.catalog.domain.model.Product;
@@ -84,6 +88,15 @@ class DevDataSeederIntegrationTest {
 
     @Autowired
     private com.ecommerce.auth.infrastructure.config.dev.AuthDevDataSeeder authDevDataSeeder;
+
+    @Autowired
+    private CartRepository cartRepository;
+
+    @Autowired
+    private CartDevDataSeeder cartDevDataSeeder;
+
+    @Autowired
+    private CatalogCartDemoRetireSeeder catalogCartDemoRetireSeeder;
 
     // ── Categories ──────────────────────────────────────────────────────────────
 
@@ -170,6 +183,31 @@ class DevDataSeederIntegrationTest {
         assertThat(userAccountRepository.existsByEmail(new Email("existing@example.com"))).isTrue();
     }
 
+    // ── Cart epic: "product retired after being added to a cart" fixture ─────────
+    // (epic-cart.md risk row, ST-203/204/205) — CatalogDevDataSeeder (@Order(10)) seeds this
+    // product ACTIVE, CartDevDataSeeder (@Order(20)) adds it to a guest cart while ACTIVE,
+    // CatalogCartDemoRetireSeeder (@Order(30)) retires it. By the time this test runs (after full
+    // context startup), the product must be RETIRED and a real cart line must still reference it.
+
+    @Test
+    void cartUnavailableDemoFixture_productEndsUpRetiredAfterBeingAddedToACart() {
+        Optional<Product> product = productRepository.findBySku(
+                new Sku("SEED-FOOT-RETIRE-AFTER-CART-001"));
+        assertThat(product).isPresent();
+        assertThat(product.get().getStatus()).isEqualTo(ProductStatus.RETIRED);
+
+        var cartId = cartDevDataSeeder.lastSeededCartId();
+        assertThat(cartId).as("CartDevDataSeeder should have created a demo cart on first startup")
+                .isNotNull();
+
+        Optional<Cart> cart = cartRepository.findById(cartId);
+        assertThat(cart).isPresent();
+        assertThat(cart.get().getLines())
+                .extracting(CartLine::productId)
+                .as("the demo cart's line still references the now-retired product")
+                .contains(product.get().getId());
+    }
+
     // ── Idempotency (simulated restart) ─────────────────────────────────────────
 
     @Test
@@ -186,6 +224,43 @@ class DevDataSeederIntegrationTest {
         List<Category> categories = categoryRepository.findAll(0, 50).content();
         assertThat(categories).extracting(Category::getName)
                 .containsExactlyInAnyOrder("Footwear", "Apparel", "Outdoor Gear");
+    }
+
+    // Cart epic: CartDevDataSeeder and CatalogCartDemoRetireSeeder both carry an "idempotent,
+    // safe to restart indefinitely" doc-comment claim — this is the executable proof, mirroring
+    // the pre-existing storefront-entry idempotency test above rather than just trusting the
+    // javadoc. Re-running must not create a second demo cart, add a second line for the same
+    // product, or attempt to re-retire an already-RETIRED product.
+    @Test
+    void reRunningCartDemoFixtureSeedersAfterInitialSeedIsANoOp() {
+        Product productBeforeRerun = productRepository
+                .findBySku(new Sku("SEED-FOOT-RETIRE-AFTER-CART-001"))
+                .orElseThrow();
+        var cartIdBeforeRerun = cartDevDataSeeder.lastSeededCartId();
+        int lineCountBeforeRerun = cartRepository.findById(cartIdBeforeRerun).orElseThrow()
+                .getLines().size();
+
+        assertThatCode(() -> {
+            catalogDevDataSeeder.run(new DefaultApplicationArguments());
+            cartDevDataSeeder.run(new DefaultApplicationArguments());
+            catalogCartDemoRetireSeeder.run(new DefaultApplicationArguments());
+        }).doesNotThrowAnyException();
+
+        Product productAfterRerun = productRepository
+                .findBySku(new Sku("SEED-FOOT-RETIRE-AFTER-CART-001"))
+                .orElseThrow();
+        assertThat(productAfterRerun.getStatus()).isEqualTo(ProductStatus.RETIRED);
+        assertThat(productAfterRerun.getId()).isEqualTo(productBeforeRerun.getId());
+
+        var cartIdAfterRerun = cartDevDataSeeder.lastSeededCartId();
+        assertThat(cartIdAfterRerun)
+                .as("re-running must not seed a second demo cart")
+                .isEqualTo(cartIdBeforeRerun);
+
+        Cart cartAfterRerun = cartRepository.findById(cartIdAfterRerun).orElseThrow();
+        assertThat(cartAfterRerun.getLines())
+                .as("re-running must not duplicate the demo cart's line for the same product")
+                .hasSize(lineCountBeforeRerun);
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────────

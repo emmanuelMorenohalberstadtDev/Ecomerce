@@ -149,6 +149,27 @@ final class CatalogSeedFixtures {
             "SEED-FOOT-RETIRED-001", "Wool Socks (Prior Season)",
             "Previous-season wool socks, no longer sold.", "14.99");
 
+    /**
+     * Seeded ACTIVE (unlike {@link #FOOTWEAR_RETIRED}, which is retired immediately on creation).
+     * Consumed by {@code cart.infrastructure.config.dev.CartDevDataSeeder}, which adds it to a
+     * demo guest cart while it is still ACTIVE, then {@code CatalogCartDemoRetireSeeder} retires
+     * it — see the cart epic's own risk note (docs/product/epics/epic-cart.md, ST-203/204/205 row):
+     * demoing the cart's {@code unavailable} line flag needs a product retired *after* being added
+     * to a cart, not merely RETIRED-from-creation like {@link #FOOTWEAR_RETIRED}. The three-seeder
+     * ordering ({@code @Order(10/20/30)}) guarantees this product is still ACTIVE when
+     * {@code CartDevDataSeeder} reads it and RETIRED by the time any test/demo views the cart.
+     *
+     * <p>Deliberately no images, same reason as {@link #FOOTWEAR_RETIRED}: sidesteps the
+     * documented pre-existing {@code duplicate key value violates unique constraint
+     * "uq_product_images_product_display"} defect in {@code RetireProductUseCase}'s
+     * fetch-mutate-save-again flow for products with {@code >=1} persisted image.
+     */
+    static final ProductFixture CART_DEMO_RETIRE_AFTER_ADD = ProductFixture.withNoImages(
+            "SEED-FOOT-RETIRE-AFTER-CART-001", "Discontinued Trail Sandals",
+            "Added to a demo cart while ACTIVE, then discontinued — demonstrates the cart's "
+                    + "'unavailable' line flag for a product retired after being added to a cart.",
+            "44.99");
+
     // ---------------------------------------------------------------------------------------
     // Apparel — 12 ACTIVE
     // ---------------------------------------------------------------------------------------
