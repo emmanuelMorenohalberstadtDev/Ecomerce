@@ -4,6 +4,7 @@ import { AuthApiService } from '../../core/auth/auth-api.service';
 import { SessionStore } from '../../core/auth/session-store';
 import { CartStore } from '../../core/cart/cart-store';
 import { ButtonComponent } from '../../shared/ui/button/button.component';
+import { LogoComponent } from '../../shared/ui/logo/logo.component';
 import { CartBadgeComponent } from './cart-badge/cart-badge.component';
 
 /**
@@ -21,19 +22,13 @@ import { CartBadgeComponent } from './cart-badge/cart-badge.component';
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [RouterLink, ButtonComponent, CartBadgeComponent],
+  imports: [RouterLink, ButtonComponent, CartBadgeComponent, LogoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header
       class="sticky top-0 z-10 flex items-center justify-between border-b border-outline bg-surface-elevated px-[--spacing-inline-lg] py-[--spacing-stack-sm] shadow-sm"
     >
-      <a
-        routerLink="/catalog"
-        class="text-h3 font-semibold text-on-surface transition-colors duration-[--duration-fast] hover:text-brand"
-        data-testid="header-home-link"
-      >
-        Store
-      </a>
+      <app-logo />
 
       <div class="flex items-center gap-[--spacing-inline-md]">
         <app-cart-badge />

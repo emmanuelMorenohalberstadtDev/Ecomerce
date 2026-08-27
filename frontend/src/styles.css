@@ -135,26 +135,32 @@ body {
     'Open Sans', 'Helvetica Neue', sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  /* Subtle ambient mesh — three soft, low-opacity color blobs fixed to the viewport behind all
-     content. Every actual surface (header, cards, panels) still paints its own solid
-     --color-surface(-elevated/-sunken) background over this, so text contrast is never affected; it only shows
-     through in the page gutters and the gaps between cards, reading as "premium" without
-     competing with product imagery. */
+  /* Ambient mesh — soft color blobs fixed to the viewport behind all content. Every actual
+     surface (header, cards, panels) still paints its own solid --color-surface(-elevated/-sunken)
+     background over this, so text contrast is never affected; it only shows through in the page
+     gutters and the gaps between cards, reading as "premium" without competing with product
+     imagery. Turned up from the first pass's near-invisible version per explicit feedback that it
+     should read, not just barely exist. */
   background-image:
     radial-gradient(
-      900px 560px at 8% -8%,
-      color-mix(in srgb, var(--color-brand) 10%, transparent),
+      1100px 640px at 8% -10%,
+      color-mix(in srgb, var(--color-brand) 18%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      900px 560px at 102% 0%,
+      color-mix(in srgb, var(--color-mesh-accent) 16%, transparent),
       transparent 60%
     ),
     radial-gradient(
-      800px 520px at 100% 0%,
-      color-mix(in srgb, var(--color-mesh-accent) 8%, transparent),
-      transparent 58%
+      820px 520px at 50% 105%,
+      color-mix(in srgb, var(--color-brand) 14%, transparent),
+      transparent 64%
     ),
     radial-gradient(
-      760px 480px at 50% 100%,
-      color-mix(in srgb, var(--color-brand) 6%, transparent),
-      transparent 62%
+      700px 460px at -6% 55%,
+      color-mix(in srgb, var(--color-mesh-accent) 10%, transparent),
+      transparent 60%
     );
   background-attachment: fixed;
   background-repeat: no-repeat;

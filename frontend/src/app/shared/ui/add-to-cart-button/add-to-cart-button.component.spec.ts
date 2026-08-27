@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { HTTP_INTERCEPTORS } from '../../../core/http';
+import { CartDrawerService } from '../../../core/cart/cart-drawer.service';
 import { AddToCartButtonComponent } from './add-to-cart-button.component';
 
 @Component({
@@ -69,6 +70,45 @@ describe('AddToCartButtonComponent', () => {
     const req = httpMock.expectOne('/api/v1/carts/me/items');
     expect(req.request.body).toEqual({ productId: 'prod-1', quantity: 1 });
     req.flush(cartResponse());
+  });
+
+  it('opens the mini-cart drawer on a successful add', () => {
+    const fixture = setup();
+    const drawer = TestBed.inject(CartDrawerService);
+    expect(drawer.isOpen()).toBe(false);
+
+    fixture.nativeElement.querySelector('[data-testid="add-btn"]').click();
+    fixture.detectChanges();
+    httpMock.expectOne('/api/v1/carts/me/items').flush(cartResponse());
+    fixture.detectChanges();
+
+    expect(drawer.isOpen()).toBe(true);
+  });
+
+  it('opens the mini-cart drawer on a capped add too', () => {
+    const fixture = setup(150);
+    const drawer = TestBed.inject(CartDrawerService);
+
+    fixture.nativeElement.querySelector('[data-testid="add-btn"]').click();
+    fixture.detectChanges();
+    httpMock
+      .expectOne('/api/v1/carts/me/items')
+      .flush(cartResponse({ items: [{ productId: 'prod-1', productName: 'Trail Runner Shoes', unitPrice: { amount: '19.99', currency: 'USD' }, quantity: 99, unavailable: false, lineTotal: { amount: '1979.01', currency: 'USD' } }] }));
+    fixture.detectChanges();
+
+    expect(drawer.isOpen()).toBe(true);
+  });
+
+  it('does not open the mini-cart drawer when the add fails', () => {
+    const fixture = setup();
+    const drawer = TestBed.inject(CartDrawerService);
+
+    fixture.nativeElement.querySelector('[data-testid="add-btn"]').click();
+    fixture.detectChanges();
+    httpMock.expectOne('/api/v1/carts/me/items').flush(null, { status: 0, statusText: 'Unknown Error' });
+    fixture.detectChanges();
+
+    expect(drawer.isOpen()).toBe(false);
   });
 
   it('shows "Added ✓" on success', () => {

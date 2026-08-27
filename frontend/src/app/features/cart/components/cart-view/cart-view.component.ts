@@ -95,10 +95,10 @@ const NOTICE_AUTO_DISMISS_MS = 4000;
               <caption class="sr-only">Cart items</caption>
               <thead class="max-md:hidden">
                 <tr>
-                  <th scope="col" class="p-[--spacing-stack-sm] text-left text-body-sm text-on-surface-muted">Product</th>
-                  <th scope="col" class="p-[--spacing-stack-sm] text-left text-body-sm text-on-surface-muted">Unit price</th>
-                  <th scope="col" class="p-[--spacing-stack-sm] text-left text-body-sm text-on-surface-muted">Quantity</th>
-                  <th scope="col" class="p-[--spacing-stack-sm] text-left text-body-sm text-on-surface-muted">Line total</th>
+                  <th scope="col" class="p-[--spacing-stack-sm] text-left text-body-sm font-semibold uppercase tracking-wide text-on-surface-muted">Product</th>
+                  <th scope="col" class="p-[--spacing-stack-sm] text-left text-body-sm font-semibold uppercase tracking-wide text-on-surface-muted">Unit price</th>
+                  <th scope="col" class="p-[--spacing-stack-sm] text-left text-body-sm font-semibold uppercase tracking-wide text-on-surface-muted">Quantity</th>
+                  <th scope="col" class="p-[--spacing-stack-sm] text-left text-body-sm font-semibold uppercase tracking-wide text-on-surface-muted">Line total</th>
                   <th scope="col" class="sr-only">Remove</th>
                 </tr>
               </thead>

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { LiveAnnouncerService } from '../../a11y/live-announcer.service';
+import { CartDrawerService } from '../../../core/cart/cart-drawer.service';
 import { CartStore } from '../../../core/cart/cart-store';
 import { ButtonComponent } from '../button/button.component';
 import { ErrorRetryPanelComponent } from '../error-retry-panel/error-retry-panel.component';
@@ -65,6 +66,7 @@ const TRANSIENT_MESSAGE_MS = 2000;
 export class AddToCartButtonComponent {
   private readonly cartStore = inject(CartStore);
   private readonly liveAnnouncer = inject(LiveAnnouncerService);
+  private readonly cartDrawer = inject(CartDrawerService);
 
   readonly productId = input.required<string>();
   readonly productName = input.required<string>();
@@ -89,11 +91,13 @@ export class AddToCartButtonComponent {
           this.liveAnnouncer.announce(
             `${this.productName()} added to cart. ${this.cartStore.itemCount()} items in cart.`,
           );
+          this.cartDrawer.open();
           this.scheduleRevert();
           break;
         case 'capped':
           this.state.set('capped');
           this.liveAnnouncer.announce(`${this.productName()} is already at the maximum quantity of 99.`);
+          this.cartDrawer.open();
           this.scheduleRevert();
           break;
         case 'unavailable':
