@@ -78,7 +78,36 @@ describe('ProductListComponent', () => {
     expect(text).toContain('$59.00');
     expect(text).toContain('Rain Jacket');
     expect(text).toContain('$120.50');
-    expect(harness.routeNativeElement!.querySelectorAll('[data-testid="product-card"]').length).toBe(2);
+    // Scoped to the grid: the unfiltered first page also renders these same products in the
+    // featured carousel above it (by design — see ProductListComponent.featuredProducts), so an
+    // unscoped count would see each product card twice.
+    const grid = harness.routeNativeElement!.querySelector('[data-testid="product-grid"]');
+    expect(grid!.querySelectorAll('[data-testid="product-card"]').length).toBe(2);
+  });
+
+  // ── Featured carousel: unfiltered-first-page-only visibility ───────────────────────────────
+
+  it('renders the featured carousel above the grid on the unfiltered first page', async () => {
+    const harness = await createHarness('/catalog');
+    await flushInitial(harness, [makeProduct({ id: 'p-1', name: 'Trail Shoe' })]);
+
+    const carousel = harness.routeNativeElement!.querySelector('[aria-label="Featured products"]');
+    expect(carousel).not.toBeNull();
+    expect(carousel!.textContent).toContain('Trail Shoe');
+  });
+
+  it('does not render the featured carousel once a search term filters the catalog', async () => {
+    const harness = await createHarness('/catalog?q=boots');
+    await flushInitial(harness, [makeProduct({ name: 'Hiking Boots' })]);
+
+    expect(harness.routeNativeElement!.querySelector('[aria-label="Featured products"]')).toBeNull();
+  });
+
+  it('does not render the featured carousel past the first page', async () => {
+    const harness = await createHarness('/catalog?page=1');
+    await flushInitial(harness, [makeProduct()], [makeCategory()], { page: 1, totalPages: 3, totalElements: 50 });
+
+    expect(harness.routeNativeElement!.querySelector('[aria-label="Featured products"]')).toBeNull();
   });
 
   // ── ST-101: pagination visibility ───────────────────────────────────────────────────────

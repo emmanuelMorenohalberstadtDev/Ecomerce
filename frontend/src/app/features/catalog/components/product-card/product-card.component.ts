@@ -22,7 +22,7 @@ import type { Product } from '../../models/product.model';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="rounded-md border border-outline bg-surface-elevated p-[--spacing-stack-sm] shadow-sm transition-[transform,box-shadow,border-color] duration-[--duration-base] ease-[--ease-standard] hover:-translate-y-0.5 hover:border-outline-strong hover:shadow-md active:translate-y-0"
+      class="[perspective:1200px] rounded-lg border border-outline bg-surface-elevated/90 p-[--spacing-stack-sm] shadow-sm backdrop-blur-sm transition-[transform,box-shadow,border-color] duration-[--duration-base] ease-[--ease-standard] hover:z-10 hover:border-outline-strong hover:shadow-glow hover:[transform:rotateX(2deg)_rotateY(-2deg)_translateY(-6px)] active:[transform:rotateX(0deg)_rotateY(0deg)_translateY(-2px)]"
     >
       <a
         [routerLink]="['/catalog', product().id]"
@@ -31,7 +31,7 @@ import type { Product } from '../../models/product.model';
         data-testid="product-card"
         class="group block outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--color-focus-ring]"
       >
-        <div class="aspect-square w-full overflow-hidden rounded-sm bg-surface-sunken">
+        <div class="aspect-square w-full overflow-hidden rounded-md bg-surface-sunken ring-1 ring-inset ring-on-surface/5">
           @if (image(); as img) {
             <img
               [ngSrc]="img.imageUrl"
@@ -39,7 +39,7 @@ import type { Product } from '../../models/product.model';
               height="400"
               [priority]="priority()"
               [alt]="product().name"
-              class="h-full w-full object-cover transition-transform duration-[--duration-slow] ease-[--ease-standard] group-hover:scale-105"
+              class="h-full w-full object-cover transition-transform duration-[--duration-slow] ease-[--ease-standard] group-hover:scale-110"
               [class.opacity-60]="isOutOfStock()"
             />
           } @else {

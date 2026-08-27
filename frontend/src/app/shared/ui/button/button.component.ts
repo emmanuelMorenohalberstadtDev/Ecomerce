@@ -46,8 +46,9 @@ export class ButtonComponent {
       'disabled:pointer-events-none disabled:opacity-50 disabled:active:scale-100';
     const intentClasses =
       this.intent() === 'primary'
-        ? 'bg-brand text-on-brand shadow-sm hover:bg-brand-hover hover:shadow-md active:bg-brand-hover'
-        : 'border border-outline text-on-surface hover:border-outline-strong hover:bg-surface-elevated active:bg-surface-elevated';
+        ? 'btn-shine bg-gradient-to-br from-brand to-brand-hover text-on-brand shadow-sm ' +
+          'hover:shadow-glow hover:brightness-110 active:brightness-95'
+        : 'border border-outline text-on-surface hover:border-outline-strong hover:bg-surface-elevated hover:shadow-sm active:bg-surface-elevated';
     return `${base} ${intentClasses}`;
   });
 }

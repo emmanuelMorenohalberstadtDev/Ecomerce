@@ -23,9 +23,15 @@ import type { Product } from '../../models/product.model';
 import { CategoryApiService } from '../../services/category-api.service';
 import { ProductApiService } from '../../services/product-api.service';
 import { CategoryFilterComponent } from '../category-filter/category-filter.component';
+import { FeaturedCarouselComponent } from '../featured-carousel/featured-carousel.component';
 import { PaginationComponent } from '../pagination/pagination.component';
 import { ProductGridComponent } from '../product-grid/product-grid.component';
 import { SearchBarComponent } from '../search-bar/search-bar.component';
+
+/** How many of the first page's products the featured strip highlights — an arbitrary, tasteful
+ * "one row on the smallest supported viewport" count, not derived from any documented rule (no
+ * "featured" concept exists in the catalog API; see FeaturedCarouselComponent's own doc comment). */
+const FEATURED_COUNT = 8;
 
 /**
  * ST-101/ST-103/ST-104 container — product list, search, category filter, pagination, all four
@@ -49,13 +55,20 @@ import { SearchBarComponent } from '../search-bar/search-bar.component';
     SkeletonGroupComponent,
     EmptyStateComponent,
     ErrorRetryPanelComponent,
+    FeaturedCarouselComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mx-auto max-w-6xl px-[--spacing-inline-md] py-[--spacing-stack-md]">
       <h1 #heading tabindex="-1" class="text-display text-on-surface outline-none">Products</h1>
 
-      <div class="mt-[--spacing-stack-sm] flex flex-col gap-[--spacing-stack-sm]">
+      @if (featuredProducts(); as featured) {
+        <div class="mt-[--spacing-stack-md]">
+          <app-featured-carousel [products]="featured" />
+        </div>
+      }
+
+      <div class="mt-[--spacing-stack-md] flex flex-col gap-[--spacing-stack-sm]">
         <app-search-bar
           [initialValue]="searchTerm()"
           (searchChange)="onSearchChange($event)"
@@ -112,7 +125,7 @@ import { SearchBarComponent } from '../search-bar/search-bar.component';
               <app-empty-state title="No products yet" body="Check back soon." />
             }
           } @else {
-            <app-product-grid [products]="page.content" />
+            <app-product-grid [products]="page.content" [firstItemPriority]="!featuredProducts()" />
             @if (page.totalPages > 1) {
               <div class="mt-[--spacing-stack-md]">
                 <app-pagination
@@ -190,6 +203,19 @@ export class ProductListComponent {
   protected readonly isFiltered = computed(
     () => this.searchTerm() !== '' || this.effectiveCategoryId() !== null,
   );
+
+  /** The featured strip only makes sense as a first impression of the unfiltered catalog —
+   * `undefined` (not shown) once a search/category/page-2+ narrows what "the catalog" means, so
+   * it never duplicates or contradicts a filtered/paginated result set. Reuses the first
+   * `FEATURED_COUNT` products of the already-loaded page — no separate request, no "featured"
+   * flag invented on the API (see FeaturedCarouselComponent's doc comment). */
+  protected readonly featuredProducts = computed<readonly Product[] | undefined>(() => {
+    if (this.isFiltered() || this.page() !== 0) {
+      return undefined;
+    }
+    const items = this.lastKnownPage()?.content ?? [];
+    return items.length > 0 ? items.slice(0, FEATURED_COUNT) : undefined;
+  });
   /** Exact copy per §2.2: "No results for '{{query}}'" / "No products in {{category}}" — the
    * spec only anticipates the two single-filter cases; when a search AND a category are both
    * active (ST-104 AC-4), the smallest reasonable extension is to name both rather than pick one

@@ -19,11 +19,14 @@ import type { Product } from '../../models/product.model';
       data-testid="product-grid"
     >
       @for (product of products(); track product.id; let i = $index) {
-        <app-product-card [product]="product" [priority]="i === 0" />
+        <app-product-card [product]="product" [priority]="firstItemPriority() && i === 0" />
       }
     </div>
   `,
 })
 export class ProductGridComponent {
   readonly products = input.required<readonly Product[]>();
+  /** `false` when a featured carousel already renders above the grid — NgOptimizedImage wants
+   * exactly one `priority` image per view, and that carousel already marks its own first card. */
+  readonly firstItemPriority = input<boolean>(true);
 }

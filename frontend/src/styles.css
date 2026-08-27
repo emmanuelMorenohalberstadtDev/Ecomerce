@@ -30,6 +30,10 @@
      §3 v1.1 addendum). Scoped to icon/border because it only clears the 3:1 non-text contrast
      floor against surface-sunken (≈4.1:1), not the 4.5:1 text floor. */
   --color-unavailable: #b25e09;
+  /* Decorative only — the page-background mesh and card/button glow (below). Never used for
+     text, borders, or any state that carries meaning; a purely ambient accent alongside brand
+     blue, chosen to sit next to it without competing with it. */
+  --color-mesh-accent: #7c5cff;
 
   /* Spacing — semantic (design-tokens.md §4) */
   --spacing-inline-xs: 0.25rem; /* space-1 */
@@ -42,9 +46,11 @@
   --spacing-stack-lg: 2.5rem; /* space-10 */
   --spacing-stack-xl: 4rem; /* space-16 */
 
-  /* Radius (design-tokens.md §6) */
+  /* Radius (design-tokens.md §6; --radius-lg added in the visual-polish pass for the softer,
+     "high-end" card/carousel-control corner treatment) */
   --radius-sm: 0.25rem;
   --radius-md: 0.5rem;
+  --radius-lg: 1rem;
   --radius-full: 9999px;
 
   /* Motion — placeholders only (design-tokens.md §7); no shimmer/choreography this slice */
@@ -60,6 +66,10 @@
   --shadow-sm: 0 1px 2px 0 rgb(26 29 36 / 0.06);
   --shadow-md: 0 8px 20px -6px rgb(26 29 36 / 0.12), 0 2px 6px -2px rgb(26 29 36 / 0.06);
   --shadow-lg: 0 20px 40px -12px rgb(26 29 36 / 0.18), 0 6px 12px -6px rgb(26 29 36 / 0.08);
+  /* Brand-colored ambient glow — the "high-value ecommerce" hover elevation for cards/primary
+     buttons/carousel controls, replacing a neutral shadow with one tinted by the brand color. */
+  --shadow-glow: 0 24px 48px -14px color-mix(in srgb, var(--color-brand) 38%, transparent),
+    0 8px 16px -8px color-mix(in srgb, var(--color-brand) 24%, transparent);
 
   /* Named one-shot animations (visual-polish pass) — state-confirming pulses only, never
      decorative looping motion. Both respect the prefers-reduced-motion override below. */
@@ -125,10 +135,57 @@ body {
     'Open Sans', 'Helvetica Neue', sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  /* Subtle ambient mesh — three soft, low-opacity color blobs fixed to the viewport behind all
+     content. Every actual surface (header, cards, panels) still paints its own solid
+     --color-surface(-elevated/-sunken) background over this, so text contrast is never affected; it only shows
+     through in the page gutters and the gaps between cards, reading as "premium" without
+     competing with product imagery. */
+  background-image:
+    radial-gradient(
+      900px 560px at 8% -8%,
+      color-mix(in srgb, var(--color-brand) 10%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      800px 520px at 100% 0%,
+      color-mix(in srgb, var(--color-mesh-accent) 8%, transparent),
+      transparent 58%
+    ),
+    radial-gradient(
+      760px 480px at 50% 100%,
+      color-mix(in srgb, var(--color-brand) 6%, transparent),
+      transparent 62%
+    );
+  background-attachment: fixed;
+  background-repeat: no-repeat;
 }
 
 ::selection {
   background-color: color-mix(in srgb, var(--color-brand) 25%, transparent);
+}
+
+/* Primary-button sheen (visual-polish pass) — a soft diagonal highlight that sweeps across on
+   hover, transform-only so it stays off the prefers-reduced-motion-affected duration but is
+   itself gated by the same media query above (button.component.ts only applies this class to
+   the primary intent). */
+@layer components {
+  .btn-shine {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+  .btn-shine::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.35) 50%, transparent 70%);
+    transform: translateX(-120%);
+    transition: transform var(--duration-slow) var(--ease-standard);
+    pointer-events: none;
+  }
+  .btn-shine:hover::after {
+    transform: translateX(120%);
+  }
 }
 
 @keyframes pop-in {
