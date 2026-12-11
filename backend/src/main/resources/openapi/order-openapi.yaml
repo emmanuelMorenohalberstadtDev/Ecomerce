@@ -1,0 +1,342 @@
+openapi: 3.0.3
+info:
+  title: Ecommerce API — order context
+  version: "1.0"
+  description: >
+    Hand-authored OpenAPI contract for the order bounded context: a customer's own order history,
+    order detail, and customer-initiated cancellation. No OpenAPI generation tooling (e.g.
+    springdoc-openapi) exists anywhere in this repository yet — this file is maintained by hand
+    until that changes, matching auth/cart/catalog/checkout/inventory/payment's own convention.
+    Closest precedent is `cart-openapi.yaml` (same fill-the-gap situation: `OrderController` is
+    fully implemented and tested, this file only documents it) and `checkout-openapi.yaml` (same
+    customer-only, no-guest-path shape).
+
+
+    ### Resource model
+
+    Every endpoint is under `/api/v1/orders`. Unlike cart, orders ARE addressed by path id
+    (`{id}`) — but every lookup is ownership-scoped server-side (security-architecture §3.2/§3.3),
+    so an id belonging to another customer 404s exactly like a nonexistent one; there is no IDOR
+    surface here despite the id appearing in the URL.
+
+
+    ### Auth decision table
+
+    | Endpoint | GUEST | CUSTOMER | ADMIN | Notes |
+    |---|---|---|---|---|
+    | `GET /orders` | 401 | 200 | 403 | own orders only |
+    | `GET /orders/{id}` | 401 | 200 or 404 | 403 | 404 if not the caller's order |
+    | `POST /orders/{id}/cancellation` | 401 | 200, 404, or 422 | 403 | 404 if not the caller's order; 422 if not PLACED\|PAID\|CONFIRMED |
+
+    Unlike cart, there is **no guest path** for orders: the coarse route layer has no
+    `permitAll()` entry for `/api/v1/orders/**`, so it falls through to
+    `.anyRequest().authenticated()` and a GUEST caller (no token, or an invalid/expired one — see
+    `JwtAuthenticationFilter`'s javadoc) is rejected with 401 before any controller method runs.
+    ADMIN rejection happens at the fine (method-security) layer — `@PreAuthorize("hasRole('CUSTOMER')")`
+    on every use case (`ListOrdersUseCase`, `GetOrderUseCase`, `CancelOrderUseCase`) — the same
+    `AccessDeniedException`-during-dispatch path documented in `cart-openapi.yaml`'s fixed-bug note,
+    resolved by `ApiExceptionHandler.handleAccessDenied`. Admin order access is a separate surface
+    (`AdminOrderController`), out of scope for this file.
+
+
+    ### Fixed sort order — no client-supplied sort field
+
+    `GET /orders` sorts **`placedAt DESC` (newest first), always** — this is load-bearing for the
+    checkout→order handoff (see ADR-0008): the frontend finds a just-placed order by assuming it is
+    first in the first page of its own history, immediately after redirect from checkout. There is
+    no `sort` query parameter on this endpoint. Per api-guidelines §4.4 ("sort fields are
+    allowlisted per endpoint... a sort field outside the allowlist → 400"), `ListOrdersUseCase`'s
+    own javadoc explains the allowlist here is exactly one entry (`placedAt DESC`), so no `sort`
+    parameter is exposed at all rather than exposing a one-entry allowlist. Do not add a `sort`
+    parameter to this endpoint without a coordinated frontend change — ADR-0008's ordering
+    assumption breaks silently if the default ever changes.
+
+    The query is served by the `idx_orders_customer_placed` index (database-design.md §5).
+
+
+    ### Pagination depth — known gap, not fixed by this contract
+
+    api-guidelines §4.6 and database-design.md §8 both require order history specifically to
+    either cap navigable page depth or provide a keyset/cursor variant once a customer's history
+    exceeds roughly page depth 50, because offset pagination degrades on a large `OFFSET`. The
+    current implementation (`OrderRepository.findByCustomerId(customerId, page, size)`) is plain
+    offset pagination with **no depth cap and no keyset variant** — this contract documents the
+    endpoint as it actually behaves today, not as the guideline says it eventually must. Flagged
+    here for visibility; fixing it is a backend/database change out of scope for this
+    documentation pass (see handoff note to test-engineer: do not assert an SLA on deep pages of
+    this endpoint until that gap is closed).
+
+
+    ### `reservationId` is deliberately never returned
+
+    `OrderResponse` has no `reservationId` field — domain-model.md §2: "commit/release only, never
+    displayed" (ADR-0004). Do not add it to the response schema; a reservation id is an internal
+    inventory-coordination handle, not customer-facing data.
+
+
+    ### Cancellation is a sub-resource, not a status tunnel
+
+    `POST /orders/{id}/cancellation` (api-guidelines §1.3: "the transition is the thing being
+    created"), not `PATCH status=CANCELLED` — mirrors checkout's `.../confirmation`. It returns
+    **200 with the full updated `OrderResponse`**, not 201 — cancellation does not create a new
+    addressable resource, it applies a transition to the existing order and hands back its new
+    state (api-guidelines §2: "mutation succeeded, useful body ... return what the client needs
+    next").
+  contact: {}
+
+servers:
+  - url: /api/v1
+
+tags:
+  - name: orders
+
+paths:
+  /orders:
+    get:
+      tags: [orders]
+      summary: List my order history
+      description: >
+        Paginated, own orders only, sorted `placedAt DESC` always (see the file-level description —
+        no `sort` parameter exists on this endpoint). Returns lightweight summaries
+        (`OrderSummaryResponse`); fetch `GET /orders/{id}` for line/status-history detail.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: page
+          in: query
+          required: false
+          description: 0-based page index (api-guidelines §4.2). Negative → 400.
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: size
+          in: query
+          required: false
+          description: >
+            Page size. Hard-capped at 100 — a value above 100 is silently clamped down to 100
+            (api-guidelines §4.2's sole "clamp, don't reject" exception), not rejected. Zero or
+            negative → 400.
+          schema: { type: integer, minimum: 1, default: 20 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/PageResponse"
+                  - type: object
+                    properties:
+                      content:
+                        type: array
+                        items: { $ref: "#/components/schemas/OrderSummaryResponse" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /orders/{id}:
+    get:
+      tags: [orders]
+      summary: View one order's detail
+      description: >
+        Ownership-scoped (security-architecture §3.2/§3.3): 404 if the order does not exist or
+        belongs to another customer — the two cases are indistinguishable by design. Full detail:
+        lines, totals, coupon code, and the complete status-transition history.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/OrderIdPath"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OrderResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /orders/{id}/cancellation:
+    post:
+      tags: [orders]
+      summary: Cancel my own order
+      description: >
+        Legal only while the order is `PLACED`, `PAID`, or `CONFIRMED` — "until shipped" (rule 7).
+        Ownership-scoped (404 if not the caller's order). On success, releases the order's stock
+        reservation synchronously in the same transaction (ADR-0004 §Decision item 3) and appends a
+        `CANCELLED` row to the status history, then returns the updated order. Returns 200, not
+        201 — see the file-level "cancellation is a sub-resource" note. Does not require an
+        `Idempotency-Key` header: unlike checkout/payment, a repeat call against an already
+        `CANCELLED` order simply 422s (the transition is no longer legal), which is an acceptable
+        idempotent-in-effect outcome for a customer-facing cancel button rather than a true
+        idempotency-key-guarded replay.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/OrderIdPath"
+      responses:
+        "200":
+          description: OK — the order after cancellation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OrderResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422":
+          description: >
+            The order is not in `PLACED`, `PAID`, or `CONFIRMED` status (already `SHIPPED`,
+            `DELIVERED`, `FAILED`, or already `CANCELLED`) — cancellation is no longer legal.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetail" }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >
+        Required on every endpoint in this file — orders have no guest path. A missing, malformed,
+        or expired bearer token is rejected with 401 before any controller method runs (route-level
+        `.anyRequest().authenticated()`, unlike cart's `permitAll()` fallback-to-GUEST behavior).
+
+  parameters:
+    OrderIdPath:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+
+  responses:
+    Unauthorized:
+      description: Not authenticated — missing, malformed, or expired bearer token
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ProblemDetail" }
+    Forbidden:
+      description: Authenticated as ADMIN — this surface is customer-shopper-only (admin order access is a separate controller)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ProblemDetail" }
+    NotFound:
+      description: No such order, or it belongs to another customer (indistinguishable by design)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ProblemDetail" }
+    ValidationError:
+      description: Invalid `page`/`size` query parameter (e.g. negative page, zero/negative size)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ProblemDetail" }
+
+  schemas:
+    MoneyDto:
+      type: object
+      description: api-guidelines.md §1.7 — amount is a decimal string, never a bare number.
+      required: [amount, currency]
+      properties:
+        amount: { type: string, example: "19.99" }
+        currency: { type: string, example: "USD" }
+
+    OrderStatus:
+      type: string
+      description: >
+        The one-directional order lifecycle (domain-model.md §1): `PLACED -> PAID -> CONFIRMED ->
+        SHIPPED -> DELIVERED`, with branches `PLACED -> FAILED` (payment window lapse, rule 8) and
+        `PLACED|PAID|CONFIRMED -> CANCELLED` (customer cancel until shipped, rule 7; admin
+        lifecycle management).
+      enum: [PLACED, PAID, CONFIRMED, SHIPPED, DELIVERED, FAILED, CANCELLED]
+
+    OrderLineResponse:
+      type: object
+      description: One order line — a frozen price/name snapshot taken at order placement (rule 3), never re-priced afterward.
+      properties:
+        productId: { type: string, format: uuid }
+        productName: { type: string }
+        unitPrice: { $ref: "#/components/schemas/MoneyDto" }
+        quantity: { type: integer, minimum: 1 }
+
+    OrderStatusTransitionResponse:
+      type: object
+      description: One row of the order's status history (rule 12) — every transition is recorded, regardless of actor.
+      properties:
+        from:
+          allOf: [{ $ref: "#/components/schemas/OrderStatus" }]
+          nullable: true
+          description: Null for the initial row (`NULL -> PLACED`, recorded at order creation).
+        to: { $ref: "#/components/schemas/OrderStatus" }
+        actorType:
+          type: string
+          enum: [CUSTOMER, ADMIN, SYSTEM]
+          description: Who caused this transition.
+        occurredAt:
+          type: string
+          format: date-time
+          description: ISO-8601 UTC (api-guidelines §1.6).
+
+    OrderResponse:
+      type: object
+      description: >
+        Full order detail — returned by `GET /orders/{id}` and by the cancellation endpoint after
+        it mutates the order. Deliberately has NO `reservationId` field — domain-model.md §2:
+        "commit/release only, never displayed" (ADR-0004); see the file-level description.
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/OrderStatus" }
+        lines:
+          type: array
+          items: { $ref: "#/components/schemas/OrderLineResponse" }
+        itemsTotal: { $ref: "#/components/schemas/MoneyDto" }
+        discountTotal: { $ref: "#/components/schemas/MoneyDto" }
+        shippingTotal: { $ref: "#/components/schemas/MoneyDto" }
+        grandTotal: { $ref: "#/components/schemas/MoneyDto" }
+        couponCode:
+          type: string
+          nullable: true
+          description: Null when no coupon was applied (most orders).
+        statusHistory:
+          type: array
+          description: Chronological, oldest first (the initial `NULL -> PLACED` row is always first).
+          items: { $ref: "#/components/schemas/OrderStatusTransitionResponse" }
+        placedAt:
+          type: string
+          format: date-time
+          description: ISO-8601 UTC — when the order was created (initial PLACED transition).
+        updatedAt:
+          type: string
+          format: date-time
+          description: ISO-8601 UTC — when the order's status last changed.
+
+    OrderSummaryResponse:
+      type: object
+      description: >
+        One row of `GET /orders` (order history list) — matches `idx_orders_customer_placed`'s
+        covering columns exactly (id, status, grand total, placed-at); no line/history detail
+        (fetch `GET /orders/{id}` for that).
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/OrderStatus" }
+        grandTotal: { $ref: "#/components/schemas/MoneyDto" }
+        placedAt: { type: string, format: date-time }
+
+    PageResponse:
+      type: object
+      description: >
+        Standard pagination envelope for every collection endpoint (api-guidelines.md §4.3).
+        `content` is typed per endpoint via `allOf` composition at the call site.
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items: {}
+        page: { type: integer, minimum: 0 }
+        size: { type: integer, minimum: 1 }
+        totalElements: { type: integer, format: int64, minimum: 0 }
+        totalPages: { type: integer, minimum: 0 }
+
+    ProblemDetail:
+      type: object
+      description: RFC 9457 Problem Details (api-guidelines.md §3.1)
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }

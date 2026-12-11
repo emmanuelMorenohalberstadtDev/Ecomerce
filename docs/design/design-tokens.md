@@ -30,6 +30,25 @@ that is neither. `color-unavailable` is added to §3 below for exactly this. Non
 reserved names from §0 (`badge-sale`, `price-discounted`/`price-original`, `stock-low`) are
 resolved by cart — they remain reserved for promotions/inventory epics, unchanged.
 
+## 0.2 Checkout slice addendum (v1.2 — `epic-checkout.md`)
+
+Checkout (ST-301…ST-307, specified in `component-specs-checkout.md`) reuses the full v1/v1.1 token
+set as-is, with **zero new tokens introduced** — the first slice to add no net-new token at all.
+Every state this epic needed maps onto an existing semantic token, reused for a genuinely related
+meaning rather than a coincidental color match:
+
+- The stock-conflict screen (`ST-303`) reuses `color-unavailable` (the amber token v1.1 introduced
+  for the cart's "no longer available" line) for its icon accent — both are "an availability fact,
+  not a system failure," the same register.
+- The payment-declined outcome and the countdown's last-60-seconds state reuse `color-danger`; the
+  payment-timed-out outcome and every neutral/informational terminal state (already-in-progress,
+  stale session, no-longer-payable, expired) reuse `color-on-surface-muted` rather than any danger
+  color — none of those are system failures either.
+- The payment-approved outcome (including the accepted boundary-race case) reuses `color-success`.
+- The reconfirmation screen's emphasized grand total reuses the same flagged single-size `Price`
+  gap `component-specs-cart.md` §5.4/§12 already named (worked around via a `text-h2`-styled
+  wrapper, not a new component prop) rather than resolving or re-flagging it a second time.
+
 ## 1. Token architecture
 
 Two layers, per skill `ecommerce-design-system`. Primitives are raw scales, never referenced in
@@ -243,3 +262,11 @@ beyond the names already reserved above.
 | CartLineItem | specified (new) | `component-specs-cart.md` §5.4, §5.5 |
 | CartView | specified (new) | `component-specs-cart.md` §5 |
 | CartBadge | specified (new) | `component-specs-cart.md` §8 |
+| CheckoutCtaButton | specified (new) | `component-specs-checkout.md` §2 |
+| TotalComparisonPanel | specified (new) | `component-specs-checkout.md` §4.1 |
+| MoneyBreakdownList | specified (new; reused 3×) | `component-specs-checkout.md` §4.2, §6.1, §7.3 |
+| CountdownTimer | specified (new) | `component-specs-checkout.md` §6.2 |
+| CheckoutProgressIndicator | specified (new) | `component-specs-checkout.md` §6.3 |
+| PaymentOutcomePanel | specified (new) | `component-specs-checkout.md` §6.5 |
+| OrderLineTable | specified (new) | `component-specs-checkout.md` §7.2 |
+| ErrorRetryPanel | specified (extended a 3rd time: `icon`, `action`, `heading` props) | `component-specs-storefront-entry.md` §9.3; extensions in `component-specs-cart.md` §2 and `component-specs-checkout.md` §8 |

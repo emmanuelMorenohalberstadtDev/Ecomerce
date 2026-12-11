@@ -20,3 +20,8 @@ services:
       - ./backend:/workspace   # bind mount — enables hot-reload tooling
     environment:
       SPRING_PROFILES_ACTIVE: dev
+      # application-dev.yml targets localhost (for running the API on the host);
+      # inside compose the DB is the `db` service, so env vars take precedence.
+      SPRING_DATASOURCE_URL: ${DB_URL}
+      SPRING_DATASOURCE_USERNAME: ${DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
