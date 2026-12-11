@@ -38,6 +38,12 @@ redespliega automáticamente.
 
    Fíjate en que `DB_URL` empieza por `jdbc:postgresql://` y **no** lleva usuario ni contraseña.
 
+5. **Crea el rol `ecommerce_app` antes del primer arranque** (Neon → *Roles* → *New role*, o
+   `npx neonctl roles create --name ecommerce_app`). `V001` lo crea con una contraseña
+   provisional (`'SET_VIA_ENV'`) que Neon rechaza por insegura (`insecure password`), y la
+   migración falla. Si el rol ya existe, `V001` se lo salta. La app no lo usa para conectar:
+   solo recibe los `GRANT`.
+
 No hace falta crear tablas: Flyway aplica todas las migraciones al arrancar la API.
 
 ## 2. Render (5 min + ~10 min de build)
@@ -90,6 +96,7 @@ Para una tienda real, quita `seed` de `SPRING_PROFILES_ACTIVE` en `render.yaml`.
 
 | Síntoma | Causa probable |
 |---|---|
+| La API no arranca: `insecure password ... from control plane` | Falta crear el rol `ecommerce_app` en Neon (paso 1.5) |
 | La API no arranca: `FlywayException` / `Connection refused` | `DB_URL` sin `jdbc:` o con usuario/contraseña dentro, o host *pooler* de Neon |
 | Login funciona pero la sesión no se restaura al recargar | `FRONTEND_ORIGIN` no coincide exactamente con la URL del frontend |
 | La tienda carga pero sin productos / errores 404 en `/api` | El rewrite `/api/*` apunta a un subdominio de API distinto del real |
