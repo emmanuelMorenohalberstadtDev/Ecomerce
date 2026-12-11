@@ -70,6 +70,10 @@ Para evitarlo:
 2. **Add New Monitor** → tipo **HTTP(s)** → URL
    `https://halberstadt-api.onrender.com/actuator/health` → intervalo **5 minutes**.
 
+Además, el repo incluye `.github/workflows/keep-alive.yml`, que hace el mismo ping cada 5 min
+desde GitHub Actions sin crear ninguna cuenta. GitHub puede retrasar unos minutos las ejecuciones
+programadas, así que UptimeRobot sigue siendo la opción más puntual; pueden convivir.
+
 El plan gratis de Render da 750 h/mes de instancia: suficiente para un servicio encendido todo
 el mes (744 h). El health check no toca la base de datos (`MANAGEMENT_HEALTH_DB_ENABLED=false`),
 así que Neon sigue suspendiéndose cuando nadie compra y no gasta horas de cómputo de más.
