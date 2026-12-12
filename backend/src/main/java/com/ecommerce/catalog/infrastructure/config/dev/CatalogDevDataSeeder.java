@@ -6,6 +6,8 @@ import com.ecommerce.catalog.application.usecase.CreateProductUseCase;
 import com.ecommerce.catalog.application.usecase.CreateProductUseCase.CreateProductCommand;
 import com.ecommerce.catalog.application.usecase.RetireProductUseCase;
 import com.ecommerce.catalog.application.usecase.RetireProductUseCase.RetireProductCommand;
+import com.ecommerce.catalog.application.usecase.UpdateProductUseCase;
+import com.ecommerce.catalog.application.usecase.UpdateProductUseCase.UpdateProductCommand;
 import com.ecommerce.catalog.domain.model.Category;
 import com.ecommerce.catalog.domain.model.CategoryId;
 import com.ecommerce.catalog.domain.model.Product;
@@ -29,6 +31,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -54,7 +57,7 @@ import java.util.function.Supplier;
  * <p><strong>Idempotent by construction:</strong> categories are matched by name before creation
  * (categories carry no DB uniqueness constraint on {@code name} — see
  * {@code V002__create_catalog_schema.sql} §1); products are matched by SKU via
- * {@link ProductRepository#existsBySku} (backed by {@code uq_products_sku}); the retirement step
+ * {@link ProductRepository#findBySku} (backed by {@code uq_products_sku}); the retirement step
  * only retires when the product isn't already RETIRED. Safe to restart the container
  * indefinitely — no duplicate rows, no constraint-violation exceptions.
  *
@@ -89,17 +92,20 @@ public class CatalogDevDataSeeder implements ApplicationRunner {
     private final CreateCategoryUseCase createCategoryUseCase;
     private final CreateProductUseCase createProductUseCase;
     private final RetireProductUseCase retireProductUseCase;
+    private final UpdateProductUseCase updateProductUseCase;
     private final CategoryRepository categoryRepository;
     private final ProductRepository productRepository;
 
     public CatalogDevDataSeeder(CreateCategoryUseCase createCategoryUseCase,
                                 CreateProductUseCase createProductUseCase,
                                 RetireProductUseCase retireProductUseCase,
+                                UpdateProductUseCase updateProductUseCase,
                                 CategoryRepository categoryRepository,
                                 ProductRepository productRepository) {
         this.createCategoryUseCase = Objects.requireNonNull(createCategoryUseCase);
         this.createProductUseCase = Objects.requireNonNull(createProductUseCase);
         this.retireProductUseCase = Objects.requireNonNull(retireProductUseCase);
+        this.updateProductUseCase = Objects.requireNonNull(updateProductUseCase);
         this.categoryRepository = Objects.requireNonNull(categoryRepository);
         this.productRepository = Objects.requireNonNull(productRepository);
     }
@@ -144,13 +150,30 @@ public class CatalogDevDataSeeder implements ApplicationRunner {
 
     private void seedProducts(CategoryId categoryId, List<ProductFixture> fixtures) {
         for (ProductFixture fixture : fixtures) {
-            if (productRepository.existsBySku(new Sku(fixture.sku()))) {
-                continue; // already seeded on a prior startup
+            Optional<Product> existing = productRepository.findBySku(new Sku(fixture.sku()));
+            if (existing.isPresent()) {
+                backfillImages(existing.get(), fixture); // already seeded on a prior startup
+                continue;
             }
             createProductUseCase.execute(new CreateProductCommand(
                     categoryId.toString(), fixture.sku(), fixture.price(), "USD",
                     fixture.name(), fixture.description(), fixture.images()));
         }
+    }
+
+    /**
+     * Gives an already-seeded product its fixture photos when it was seeded before those photos
+     * existed (e.g. the long-lived hosted database). Only fills an EMPTY image list — never
+     * overwrites images an admin may have set — so it stays idempotent across restarts.
+     */
+    private void backfillImages(Product product, ProductFixture fixture) {
+        if (!product.getImages().isEmpty() || fixture.images().isEmpty()) {
+            return;
+        }
+        updateProductUseCase.execute(new UpdateProductCommand(
+                product.getId().toString(), product.getCategoryId().toString(),
+                product.getName(), product.getDescription(), fixture.images()));
+        log.info("seed profile: backfilled {} image(s) for {}", fixture.images().size(), fixture.sku());
     }
 
     private void seedRetiredProduct(CategoryId footwearId) {

@@ -158,9 +158,11 @@ class DevDataSeederIntegrationTest {
 
     @Test
     void noImagePlaceholderFixtureHasEmptyImages() {
-        Optional<Product> product = productRepository.findBySku(new Sku("SEED-FOOT-018"));
+        // The RETIRED fixture is deliberately image-less forever (see CatalogSeedFixtures
+        // .FOOTWEAR_RETIRED); ACTIVE fixtures gain brand photos over time.
+        Optional<Product> product = productRepository.findBySku(new Sku("SEED-FOOT-RETIRED-001"));
         assertThat(product).isPresent();
-        assertThat(product.get().getName()).isEqualTo("Alpine Winter Boots");
+        assertThat(product.get().getName()).isEqualTo("Wool Socks (Prior Season)");
         assertThat(product.get().getImages()).isEmpty();
     }
 

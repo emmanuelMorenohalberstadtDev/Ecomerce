@@ -31,11 +31,11 @@ import java.util.List;
  * control items (not 15) so the 18-ACTIVE / 30-ACTIVE-overall totals — stated as authoritative
  * elsewhere in the same brief — are exactly met.
  *
- * <p>HALBERSTADT rebrand: only products with real brand photography (Trailblazer Hiking Boots,
- * All-Weather Chukka Boots, Insulated Puffer Jacket, Relaxed Fit Joggers — see
- * {@code frontend/src/assets/products/}) carry an image. Every other fixture is seeded with an
- * empty images list — no picsum.photos placeholders — which also exercises the no-image
- * placeholder UI state across the rest of the catalog.
+ * <p>HALBERSTADT rebrand: products with brand photography (see
+ * {@code frontend/src/assets/products/} and {@code docs/brand/product-photo-prompts.md}) carry
+ * one image; any fixture still on {@code withNoImages} has none yet — no picsum.photos
+ * placeholders — and shows the no-image placeholder UI state. {@code CatalogDevDataSeeder}
+ * backfills photos onto products seeded before their photo existed.
  */
 final class CatalogSeedFixtures {
 
@@ -58,6 +58,13 @@ final class CatalogSeedFixtures {
                                                     String price) {
             return new ProductFixture(sku, name, description, new BigDecimal(price), List.of());
         }
+
+        /** One product photo from {@code frontend/src/assets/products/<file>}. */
+        private static ProductFixture withImage(String sku, String name, String description,
+                                                String price, String file) {
+            return new ProductFixture(sku, name, description, new BigDecimal(price),
+                    List.of(new ProductImageInput("assets/products/" + file, 0)));
+        }
     }
 
     // ---------------------------------------------------------------------------------------
@@ -65,34 +72,34 @@ final class CatalogSeedFixtures {
     // ---------------------------------------------------------------------------------------
 
     static final List<ProductFixture> FOOTWEAR_ACTIVE = List.of(
-            ProductFixture.withNoImages("SEED-FOOT-001", "Wool Hiking Socks",
+            ProductFixture.withImage("SEED-FOOT-001", "Wool Hiking Socks",
                     "Merino wool blend socks built for long hikes; moisture-wicking and cushioned.",
-                    "18.99"),
-            ProductFixture.withNoImages("SEED-FOOT-002", "Cozy Cabin Slippers",
+                    "18.99", "wool-hiking-socks.jpg"),
+            ProductFixture.withImage("SEED-FOOT-002", "Cozy Cabin Slippers",
                     "Soft fleece-lined slippers, perfect for wearing over thick socks on cold mornings.",
-                    "24.99"),
+                    "24.99", "cozy-cabin-slippers.jpg"),
             new ProductFixture("SEED-FOOT-003", "Trailblazer Hiking Boots",
                     "Waterproof leather hiking boots with reinforced ankle support for rugged terrain.",
                     new BigDecimal("129.99"),
                     List.of(new ProductImageInput("assets/products/trailblazer-hiking-boots.jpg", 0))),
-            ProductFixture.withNoImages("SEED-FOOT-004", "Summit Trail Runners",
+            ProductFixture.withImage("SEED-FOOT-004", "Summit Trail Runners",
                     "Lightweight trail running shoes with aggressive lug soles for off-road grip.",
-                    "89.99"),
-            ProductFixture.withNoImages("SEED-FOOT-005", "Classic Canvas Sneakers",
+                    "89.99", "summit-trail-runners.jpg"),
+            ProductFixture.withImage("SEED-FOOT-005", "Classic Canvas Sneakers",
                     "Everyday low-top canvas sneakers with a durable rubber sole.",
-                    "39.99"),
-            ProductFixture.withNoImages("SEED-FOOT-006", "Urban Commuter Sneakers",
+                    "39.99", "classic-canvas-sneakers.jpg"),
+            ProductFixture.withImage("SEED-FOOT-006", "Urban Commuter Sneakers",
                     "Breathable mesh sneakers designed for all-day city walking.",
-                    "54.99"),
-            ProductFixture.withNoImages("SEED-FOOT-007", "Coastal Flip Sandals",
+                    "54.99", "urban-commuter-sneakers.jpg"),
+            ProductFixture.withImage("SEED-FOOT-007", "Coastal Flip Sandals",
                     "Slip-on rubber sandals with contoured footbeds for beach days.",
-                    "19.99"),
-            ProductFixture.withNoImages("SEED-FOOT-008", "Trek Strap Sandals",
+                    "19.99", "coastal-flip-sandals.jpg"),
+            ProductFixture.withImage("SEED-FOOT-008", "Trek Strap Sandals",
                     "Adjustable strap sandals built for river crossings and warm-weather trails.",
-                    "34.99"),
-            ProductFixture.withNoImages("SEED-FOOT-009", "Turf Soccer Cleats",
+                    "34.99", "trek-strap-sandals.jpg"),
+            ProductFixture.withImage("SEED-FOOT-009", "Turf Soccer Cleats",
                     "Molded cleats optimized for artificial turf traction and quick cuts.",
-                    "59.99"),
+                    "59.99", "turf-soccer-cleats.jpg"),
             ProductFixture.withNoImages("SEED-FOOT-010", "Field Football Cleats",
                     "High-top cleats with a rigid plate for explosive acceleration on grass.",
                     "74.99"),
