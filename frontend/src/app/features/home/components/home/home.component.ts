@@ -26,7 +26,7 @@ const FEATURED_COUNT = 8;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- HERO -->
-    <section class="relative flex min-h-[100svh] items-center justify-center overflow-hidden bg-brand text-on-brand">
+    <section class="relative flex min-h-[100svh] items-center justify-center overflow-hidden bg-brand-veil text-on-brand">
       <img
         src="assets/brand/halberstadt-mark.svg"
         alt=""
@@ -58,10 +58,10 @@ const FEATURED_COUNT = 8;
     </section>
 
     <!-- NUESTRA ESENCIA -->
-    <section class="bg-brand-mesh">
+    <section>
       <div class="mx-auto grid max-w-6xl gap-[var(--spacing-stack-lg)] px-[var(--spacing-inline-lg)] py-[var(--spacing-stack-2xl)] md:grid-cols-2 md:gap-[var(--spacing-stack-xl)]">
         <div>
-          <p class="text-body-sm uppercase tracking-[0.2em] text-accent-gold">Identidad</p>
+          <p class="text-body-sm uppercase tracking-[0.2em] text-accent-gold-ink">Identidad</p>
           <h2 class="mt-[var(--spacing-stack-xs)] text-h2 text-on-surface">Nuestra esencia</h2>
           <p class="mt-[var(--spacing-stack-md)] max-w-[48ch] text-body-lg text-on-surface-muted">
             HALBERSTADT nace en Córdoba, inspirada en la herencia alemana que forma parte de
@@ -125,7 +125,7 @@ const FEATURED_COUNT = 8;
     }
 
     <!-- CIERRE -->
-    <section class="bg-brand py-[var(--spacing-stack-xl)] text-center text-on-brand">
+    <section class="bg-brand-veil py-[var(--spacing-stack-xl)] text-center text-on-brand">
       <p class="text-h3 uppercase tracking-[0.1em]">Raíces que construyen estilo</p>
       <a
         routerLink="/catalog"

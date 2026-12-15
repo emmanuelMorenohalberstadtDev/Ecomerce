@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { LiveAnnouncerService } from './shared/a11y/live-announcer.service';
 import { MiniCartDrawerComponent } from './features/cart/components/mini-cart-drawer/mini-cart-drawer.component';
+import { BrandBackdropComponent } from './layout/brand-backdrop/brand-backdrop.component';
 import { FooterComponent } from './layout/footer/footer.component';
 import { HeaderComponent } from './layout/header/header.component';
 
@@ -14,12 +15,16 @@ import { HeaderComponent } from './layout/header/header.component';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, HeaderComponent, FooterComponent, MiniCartDrawerComponent],
+  imports: [RouterOutlet, BrandBackdropComponent, HeaderComponent, FooterComponent, MiniCartDrawerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'flex min-h-dvh flex-col' },
   template: `
+    @defer (on idle) {
+      <app-brand-backdrop />
+    }
     <app-header />
     <div class="sr-only" role="status" aria-live="polite">{{ liveAnnouncer.message() }}</div>
-    <main>
+    <main class="min-w-0 flex-1">
       <router-outlet />
     </main>
     <app-footer />

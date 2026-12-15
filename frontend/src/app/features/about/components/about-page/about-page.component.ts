@@ -17,7 +17,7 @@ import { SealComponent } from '../../../../shared/ui/seal/seal.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- HERO -->
-    <section class="relative flex min-h-[60svh] items-center justify-center overflow-hidden bg-brand text-on-brand">
+    <section class="relative flex min-h-[60svh] items-center justify-center overflow-hidden bg-brand-veil text-on-brand">
       <img
         src="assets/brand/halberstadt-mark.svg"
         alt=""
@@ -37,7 +37,7 @@ import { SealComponent } from '../../../../shared/ui/seal/seal.component';
 
     <!-- NUESTRA ESENCIA: the photo carries the story text, so the same copy is kept for screen
          readers only. -->
-    <section class="bg-brand-mesh px-[var(--spacing-inline-lg)] py-[var(--spacing-stack-2xl)]">
+    <section class="px-[var(--spacing-inline-lg)] py-[var(--spacing-stack-2xl)]">
       <div class="sr-only">
         <h2>Nuestra esencia</h2>
         <p>
@@ -100,7 +100,7 @@ import { SealComponent } from '../../../../shared/ui/seal/seal.component';
     </section>
 
     <!-- PILARES -->
-    <section class="bg-brand-mesh px-[var(--spacing-inline-lg)] py-[var(--spacing-stack-2xl)]">
+    <section class="px-[var(--spacing-inline-lg)] py-[var(--spacing-stack-2xl)]">
       <div class="mx-auto grid max-w-5xl grid-cols-2 gap-[var(--spacing-stack-md)] md:grid-cols-4">
         @for (pillar of pillars; track pillar.label) {
           <div class="border border-outline bg-surface p-[var(--spacing-stack-lg)] text-center">
@@ -114,7 +114,7 @@ import { SealComponent } from '../../../../shared/ui/seal/seal.component';
     </section>
 
     <!-- SELLO HERENCIA -->
-    <section class="bg-brand py-[var(--spacing-stack-2xl)] text-on-brand">
+    <section class="bg-brand-veil py-[var(--spacing-stack-2xl)] text-on-brand">
       <div class="mx-auto flex max-w-2xl flex-col items-center px-[var(--spacing-inline-lg)] text-center">
         <app-seal [size]="180" />
         <p class="mt-[var(--spacing-stack-md)] text-h3 uppercase tracking-[0.08em]">Raíces que construyen estilo</p>
@@ -123,7 +123,7 @@ import { SealComponent } from '../../../../shared/ui/seal/seal.component';
     </section>
 
     <!-- VALORES -->
-    <section class="bg-brand-mesh px-[var(--spacing-inline-lg)] py-[var(--spacing-stack-xl)]">
+    <section class="px-[var(--spacing-inline-lg)] py-[var(--spacing-stack-xl)]">
       <div class="mx-auto grid max-w-5xl gap-[var(--spacing-stack-md)] text-center sm:grid-cols-2 lg:grid-cols-4">
         @for (value of values; track value.label) {
           <div class="flex flex-col items-center gap-[var(--spacing-inline-xs)]">
@@ -135,7 +135,7 @@ import { SealComponent } from '../../../../shared/ui/seal/seal.component';
     </section>
 
     <!-- CIERRE -->
-    <section class="bg-brand-mesh py-[var(--spacing-stack-xl)] text-center">
+    <section class="py-[var(--spacing-stack-xl)] text-center">
       <p class="text-h3 uppercase tracking-[0.08em] text-on-surface">Descubrí la colección</p>
       <a
         routerLink="/catalog"

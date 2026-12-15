@@ -22,7 +22,7 @@
   --color-surface-elevated: #f5f1eb; /* Crema */
   --color-surface-sunken: #e5e5e5; /* Gris Claro */
   --color-on-surface: #0d0d0d; /* Negro */
-  --color-on-surface-muted: #6b6660; /* derived: readable mid-tone between Gris Oscuro and Crema */
+  --color-on-surface-muted: #4f4a44; /* derived: dark enough for 4.5:1 over the textured backdrop */
   --color-outline: #e5e5e5; /* Gris Claro */
   --color-outline-strong: #2a2a2a; /* Gris Oscuro */
   --color-brand: #0d0d0d; /* Negro — the dominant brand color; gold is a separate accent, below */
@@ -46,6 +46,7 @@
      choice: dividers, small labels/eyebrows, focus rings, the logo mark, badge borders. */
   --color-accent-gold: #c9a66b;
   --color-accent-gold-hover: #b08d52;
+  --color-accent-gold-ink: #6b4d17; /* gold-family text on light surfaces, where the base gold is unreadable */
   --color-on-accent-gold: #0d0d0d;
 
   /* Spacing — semantic (design-tokens.md §4) */
@@ -161,13 +162,9 @@ body {
 }
 
 :root {
-  /* Ambient brand mesh — soft color blobs built only from the brand's own palette (gold, crema,
-     negro) so it reads as "warm, tailored studio light", never a generic SaaS gradient. Shared
-     between `body` (shows in page gutters) and `.bg-brand-mesh` (an explicit, guaranteed-visible
-     placement for sections that otherwise paint their own full-bleed solid background and would
-     never expose body's own — e.g. HALBERSTADT's editorial full-width section layout). Every real
-     card/panel on top still paints its own solid --color-surface(-elevated/-sunken), so text
-     contrast is never affected either way. */
+  /* Ambient brand mesh — soft color blobs built only from the brand's own palette. It is the
+     static base under BrandBackdropComponent's canvas: what shows before the shader starts and
+     wherever WebGL is unavailable. */
   --brand-mesh-image: radial-gradient(
       1100px 680px at 8% -12%,
       color-mix(in srgb, var(--color-accent-gold) 22%, transparent),
@@ -191,7 +188,7 @@ body {
 }
 
 body {
-  background-color: var(--color-surface);
+  background-color: var(--color-surface-elevated);
   color: var(--color-on-surface);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -201,12 +198,13 @@ body {
   background-repeat: no-repeat;
 }
 
-/* Explicit placement of the brand mesh for full-bleed sections that paint their own background
-   (see --brand-mesh-image comment above) — guarantees the effect is visible on every page, not
-   only wherever body happens to peek through. */
-.bg-brand-mesh {
-  background-color: var(--color-surface-elevated);
-  background-image: var(--brand-mesh-image);
+/* Dark bands (heroes, seal, closing CTA): the backdrop shows through, darkened and with its grain
+   boosted, instead of a flat black. The veil alone keeps cream and gold text readable where
+   backdrop-filter is unsupported. */
+.bg-brand-veil {
+  background-color: color-mix(in srgb, var(--color-brand) 70%, transparent);
+  -webkit-backdrop-filter: brightness(0.55) contrast(1.9) saturate(1.3);
+  backdrop-filter: brightness(0.55) contrast(1.9) saturate(1.3);
 }
 
 /* Headlines/campaign moments use the serif; everything functional stays on the sans (brief:

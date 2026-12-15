@@ -29,7 +29,7 @@ import { debounceTime, distinctUntilChanged, map } from 'rxjs';
           [formControl]="control"
           placeholder="Search products"
           data-testid="search-input"
-          class="min-h-[44px] w-full rounded-sm border border-outline px-3 pr-10 text-body outline-none transition-colors duration-[var(--duration-fast)] hover:border-outline-strong focus-visible:border-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
+          class="bg-surface min-h-[44px] w-full rounded-sm border border-outline px-3 pr-10 text-body outline-none transition-colors duration-[var(--duration-fast)] hover:border-outline-strong focus-visible:border-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
         />
         @if (control.value) {
           <button
