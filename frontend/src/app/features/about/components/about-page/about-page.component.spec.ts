@@ -19,14 +19,18 @@ describe('AboutPageComponent', () => {
     expect(text).toContain('Córdoba');
   });
 
-  it('shows the brand photo with alternative text in the story section', () => {
+  it('opens the brand photo enlarged on click and closes it again', () => {
     const fixture = setup();
-    const photo: HTMLImageElement = fixture.nativeElement.querySelector(
-      'img[src="assets/brand/nuestra-esencia.jpg"]',
-    );
+    const root: HTMLElement = fixture.nativeElement;
+    const dialog = root.querySelector('dialog')!;
+    expect(dialog.open).toBeFalse();
 
-    expect(photo).toBeTruthy();
-    expect(photo.alt).toContain('HALBERSTADT');
+    root.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')!.click();
+    expect(dialog.open).toBeTrue();
+    expect(dialog.querySelector('img')!.alt).toContain('HALBERSTADT');
+
+    dialog.querySelector<HTMLButtonElement>('button')!.click();
+    expect(dialog.open).toBeFalse();
   });
 
   it('links its closing CTA to the catalog', () => {

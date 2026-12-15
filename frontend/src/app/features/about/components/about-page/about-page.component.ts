@@ -35,40 +35,68 @@ import { SealComponent } from '../../../../shared/ui/seal/seal.component';
       </div>
     </section>
 
-    <!-- NUESTRA ESENCIA -->
-    <section class="bg-brand-mesh">
-      <div class="mx-auto grid max-w-6xl items-center gap-[var(--spacing-stack-xl)] px-[var(--spacing-inline-lg)] py-[var(--spacing-stack-2xl)] lg:grid-cols-2">
+    <!-- NUESTRA ESENCIA: the photo carries the story text, so the same copy is kept for screen
+         readers only. -->
+    <section class="bg-brand-mesh px-[var(--spacing-inline-lg)] py-[var(--spacing-stack-2xl)]">
+      <div class="sr-only">
+        <h2>Nuestra esencia</h2>
+        <p>
+          HALBERSTADT nace en Córdoba, inspirada en la herencia alemana que forma parte de nuestra
+          historia, nuestra arquitectura y nuestra forma de construir futuro.
+        </p>
+        <p>
+          De la disciplina alemana heredamos la precisión. De la pasión argentina, la fuerza para
+          crear algo único.
+        </p>
+        <p>
+          Cada prenda combina el rigor de un oficio centenario con la energía de una identidad
+          propia — sastrería pensada para durar, hecha con la misma exigencia con la que se
+          construye una tradición.
+        </p>
+      </div>
+      <button
+        type="button"
+        aria-label="Ampliar la foto de Nuestra esencia"
+        aria-haspopup="dialog"
+        (click)="lightbox.showModal()"
+        class="mx-auto block w-full max-w-4xl cursor-zoom-in shadow-lg transition-transform duration-[var(--duration-slow)] ease-[var(--ease-standard)] motion-safe:hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
+      >
         <img
           src="assets/brand/nuestra-esencia.jpg"
-          alt="Castillo de piedra al atardecer con la bandera de HALBERSTADT, junto al escudo y el texto de Nuestra esencia"
+          alt=""
           width="1199"
           height="1312"
           loading="lazy"
-          class="mx-auto h-auto w-full max-w-xl shadow-lg transition-transform duration-[var(--duration-slow)] ease-[var(--ease-standard)] motion-safe:hover:scale-105"
+          class="h-auto w-full"
         />
-        <div class="text-center transition-transform duration-[var(--duration-slow)] ease-[var(--ease-standard)] motion-safe:hover:scale-105">
-          <p class="text-body-sm uppercase tracking-[0.2em] text-accent-gold">Identidad</p>
-          <h2 class="mt-[var(--spacing-stack-xs)] text-h2 text-on-surface">Nuestra esencia</h2>
-          <p class="mt-[var(--spacing-stack-md)] text-body-lg text-on-surface-muted">
-            HALBERSTADT nace en Córdoba, inspirada en la herencia alemana que forma parte de nuestra
-            historia, nuestra arquitectura y nuestra forma de construir futuro.
-          </p>
-          <p class="mt-[var(--spacing-stack-sm)] text-body-lg text-on-surface">
-            De la disciplina alemana heredamos la precisión. De la pasión argentina, la fuerza para
-            crear algo único.
-          </p>
-          <p class="mt-[var(--spacing-stack-sm)] text-body-lg text-on-surface-muted">
-            Cada prenda combina el rigor de un oficio centenario con la energía de una identidad
-            propia — sastrería pensada para durar, hecha con la misma exigencia con la que se
-            construye una tradición.
-          </p>
-          <div class="mt-[var(--spacing-stack-md)] flex items-center justify-center gap-[var(--spacing-inline-sm)]">
-            <span class="rule-gold"></span>
-            <p class="text-body-sm uppercase tracking-[0.2em] text-on-surface-muted">Diseño. Calidad. Herencia.</p>
-            <span class="rule-gold"></span>
-          </div>
+      </button>
+
+      <!-- Native dialog: Esc, focus containment and focus return come from the browser. The photo
+           never goes below 45rem wide, so its text stays readable on phones by panning. -->
+      <dialog
+        #lightbox
+        aria-label="Nuestra esencia, foto ampliada"
+        (click)="lightbox.close()"
+        class="m-0 h-dvh max-h-none w-screen max-w-none cursor-zoom-out overflow-auto overscroll-contain bg-brand/95"
+      >
+        <div class="flex min-h-full w-max min-w-full items-center justify-center p-[var(--spacing-inline-md)]">
+          <img
+            src="assets/brand/nuestra-esencia.jpg"
+            alt="Castillo de piedra al atardecer con la bandera, el escudo y la historia de HALBERSTADT"
+            width="1199"
+            height="1312"
+            loading="lazy"
+            class="h-auto w-[max(45rem,min(94vw,1199px))] max-w-none"
+          />
         </div>
-      </div>
+        <button
+          type="button"
+          aria-label="Cerrar foto ampliada"
+          class="fixed right-4 top-4 flex h-11 w-11 items-center justify-center bg-brand text-h3 text-on-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
+        >
+          <span aria-hidden="true">&#215;</span>
+        </button>
+      </dialog>
     </section>
 
     <!-- PILARES -->
