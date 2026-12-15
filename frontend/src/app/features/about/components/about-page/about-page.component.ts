@@ -37,26 +37,36 @@ import { SealComponent } from '../../../../shared/ui/seal/seal.component';
 
     <!-- NUESTRA ESENCIA -->
     <section class="bg-brand-mesh">
-      <div class="mx-auto max-w-3xl px-[var(--spacing-inline-lg)] py-[var(--spacing-stack-2xl)] text-center">
-        <p class="text-body-sm uppercase tracking-[0.2em] text-accent-gold">Identidad</p>
-        <h2 class="mt-[var(--spacing-stack-xs)] text-h2 text-on-surface">Nuestra esencia</h2>
-        <p class="mt-[var(--spacing-stack-md)] text-body-lg text-on-surface-muted">
-          HALBERSTADT nace en Córdoba, inspirada en la herencia alemana que forma parte de nuestra
-          historia, nuestra arquitectura y nuestra forma de construir futuro.
-        </p>
-        <p class="mt-[var(--spacing-stack-sm)] text-body-lg text-on-surface">
-          De la disciplina alemana heredamos la precisión. De la pasión argentina, la fuerza para
-          crear algo único.
-        </p>
-        <p class="mt-[var(--spacing-stack-sm)] text-body-lg text-on-surface-muted">
-          Cada prenda combina el rigor de un oficio centenario con la energía de una identidad
-          propia — sastrería pensada para durar, hecha con la misma exigencia con la que se
-          construye una tradición.
-        </p>
-        <div class="mt-[var(--spacing-stack-md)] flex items-center justify-center gap-[var(--spacing-inline-sm)]">
-          <span class="rule-gold"></span>
-          <p class="text-body-sm uppercase tracking-[0.2em] text-on-surface-muted">Diseño. Calidad. Herencia.</p>
-          <span class="rule-gold"></span>
+      <div class="mx-auto grid max-w-6xl items-center gap-[var(--spacing-stack-xl)] px-[var(--spacing-inline-lg)] py-[var(--spacing-stack-2xl)] lg:grid-cols-2">
+        <img
+          src="assets/brand/nuestra-esencia.jpg"
+          alt="Castillo de piedra al atardecer con la bandera de HALBERSTADT, junto al escudo y el texto de Nuestra esencia"
+          width="1199"
+          height="1312"
+          loading="lazy"
+          class="mx-auto h-auto w-full max-w-xl shadow-lg transition-transform duration-[var(--duration-slow)] ease-[var(--ease-standard)] motion-safe:hover:scale-105"
+        />
+        <div class="text-center transition-transform duration-[var(--duration-slow)] ease-[var(--ease-standard)] motion-safe:hover:scale-105">
+          <p class="text-body-sm uppercase tracking-[0.2em] text-accent-gold">Identidad</p>
+          <h2 class="mt-[var(--spacing-stack-xs)] text-h2 text-on-surface">Nuestra esencia</h2>
+          <p class="mt-[var(--spacing-stack-md)] text-body-lg text-on-surface-muted">
+            HALBERSTADT nace en Córdoba, inspirada en la herencia alemana que forma parte de nuestra
+            historia, nuestra arquitectura y nuestra forma de construir futuro.
+          </p>
+          <p class="mt-[var(--spacing-stack-sm)] text-body-lg text-on-surface">
+            De la disciplina alemana heredamos la precisión. De la pasión argentina, la fuerza para
+            crear algo único.
+          </p>
+          <p class="mt-[var(--spacing-stack-sm)] text-body-lg text-on-surface-muted">
+            Cada prenda combina el rigor de un oficio centenario con la energía de una identidad
+            propia — sastrería pensada para durar, hecha con la misma exigencia con la que se
+            construye una tradición.
+          </p>
+          <div class="mt-[var(--spacing-stack-md)] flex items-center justify-center gap-[var(--spacing-inline-sm)]">
+            <span class="rule-gold"></span>
+            <p class="text-body-sm uppercase tracking-[0.2em] text-on-surface-muted">Diseño. Calidad. Herencia.</p>
+            <span class="rule-gold"></span>
+          </div>
         </div>
       </div>
     </section>

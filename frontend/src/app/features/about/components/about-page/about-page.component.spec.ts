@@ -19,6 +19,16 @@ describe('AboutPageComponent', () => {
     expect(text).toContain('Córdoba');
   });
 
+  it('shows the brand photo with alternative text in the story section', () => {
+    const fixture = setup();
+    const photo: HTMLImageElement = fixture.nativeElement.querySelector(
+      'img[src="assets/brand/nuestra-esencia.jpg"]',
+    );
+
+    expect(photo).toBeTruthy();
+    expect(photo.alt).toContain('HALBERSTADT');
+  });
+
   it('links its closing CTA to the catalog', () => {
     const fixture = setup();
     const cta: HTMLAnchorElement = fixture.nativeElement.querySelector('a[href="/catalog"]');
