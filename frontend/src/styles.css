@@ -198,13 +198,19 @@ body {
   background-repeat: no-repeat;
 }
 
-/* Dark bands (heroes, seal, closing CTA): the backdrop shows through, darkened and with its grain
-   boosted, instead of a flat black. The veil alone keeps cream and gold text readable where
-   backdrop-filter is unsupported. */
+/* Dark bands (heroes, seal, closing CTA): the atlas backdrop shows through as a negative, gold
+   engraving on near-black, instead of a flat fill. Without backdrop-filter the veil is almost
+   opaque, so cream and gold text stay readable over the light sheet. */
 .bg-brand-veil {
-  background-color: color-mix(in srgb, var(--color-brand) 70%, transparent);
-  -webkit-backdrop-filter: brightness(0.55) contrast(1.9) saturate(1.3);
-  backdrop-filter: brightness(0.55) contrast(1.9) saturate(1.3);
+  background-color: color-mix(in srgb, var(--color-brand) 92%, transparent);
+}
+
+@supports (backdrop-filter: invert(1)) or (-webkit-backdrop-filter: invert(1)) {
+  .bg-brand-veil {
+    background-color: color-mix(in srgb, var(--color-brand) 25%, transparent);
+    -webkit-backdrop-filter: invert(1) hue-rotate(180deg) brightness(1.5);
+    backdrop-filter: invert(1) hue-rotate(180deg) brightness(1.5);
+  }
 }
 
 /* Headlines/campaign moments use the serif; everything functional stays on the sans (brief:

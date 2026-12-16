@@ -8,16 +8,25 @@ import {
   inject,
   viewChild,
 } from '@angular/core';
+import { CORDOBA, GERMANY, type AtlasMap } from './atlas-data';
+import { paintAtlas } from './atlas-painter';
 import { BACKDROP_FRAGMENT_SHADER, BACKDROP_VERTEX_SHADER } from './brand-backdrop.shader';
 
 const FRAME_MS = 1000 / 30;
-const MAX_SIDE_PX = 1600;
+const MAX_SIDE_PX = 2560;
+const TEXTURE_PX = 2048;
+
+/** World layout: Germany is centred on the origin and each map is 1 x 1; y points up. */
+const CORDOBA_CENTER = { x: -1.5, y: -1.15 };
+const HALBERSTADT = cityAt(GERMANY, 'Halberstadt', { x: 0, y: 0 });
+const CORDOBA_CITY = cityAt(CORDOBA, 'Córdoba', CORDOBA_CENTER);
 
 /**
- * Decorative site-wide backdrop: stone, wood and foliage drawn by a fragment shader on one fixed
- * canvas behind the page. Where WebGL is missing the canvas stays invisible and `body`'s CSS mesh
- * shows instead. Under prefers-reduced-motion a single still frame is drawn. Runs outside the
- * Angular zone, pauses in hidden tabs, and lowers its resolution when the GPU cannot keep up.
+ * Decorative site-wide backdrop: an engraved atlas drawn by a fragment shader on one fixed canvas
+ * behind the page. Scrolling flies from Germany (Halberstadt) to Córdoba. Where WebGL is missing
+ * the canvas stays invisible and `body`'s CSS mesh shows instead. Under prefers-reduced-motion a
+ * single still frame of Germany is drawn. Runs outside the Angular zone, pauses in hidden tabs,
+ * and lowers its resolution when the GPU cannot keep up.
  */
 @Component({
   selector: 'app-brand-backdrop',
@@ -38,9 +47,23 @@ export class BrandBackdropComponent {
     const zone = inject(NgZone);
     const destroyRef = inject(DestroyRef);
     let stop: (() => void) | undefined;
-    destroyRef.onDestroy(() => stop?.());
+    let destroyed = false;
+    destroyRef.onDestroy(() => {
+      destroyed = true;
+      stop?.();
+    });
     afterNextRender(() => {
-      stop = zone.runOutsideAngular(() => startBackdrop(this.canvas().nativeElement));
+      zone.runOutsideAngular(async () => {
+        // The maps are lettered once, so the brand fonts have to be ready before painting.
+        await Promise.allSettled([
+          document.fonts.load('500 40px "Playfair Display"'),
+          document.fonts.load('italic 500 40px "Playfair Display"'),
+          document.fonts.load('600 30px Montserrat'),
+        ]);
+        if (!destroyed) {
+          stop = startBackdrop(this.canvas().nativeElement);
+        }
+      });
     });
   }
 }
@@ -59,12 +82,22 @@ function startBackdrop(canvas: HTMLCanvasElement): (() => void) | undefined {
   gl.enableVertexAttribArray(position);
   gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
 
+  if (!uploadMap(gl, 0, GERMANY) || !uploadMap(gl, 1, CORDOBA)) {
+    return undefined;
+  }
+
   const uniform = (name: string) => gl.getUniformLocation(program, name);
   const uResolution = uniform('u_resolution');
   const uPointer = uniform('u_pointer');
   const uTime = uniform('u_time');
-  const uOffset = uniform('u_offset');
-  const uProgress = uniform('u_progress');
+  const uCamera = uniform('u_camera');
+  const uUnit = uniform('u_unit');
+  const uRoute = uniform('u_route');
+  gl.uniform1i(uniform('u_germany'), 0);
+  gl.uniform1i(uniform('u_cordoba'), 1);
+  gl.uniform2f(uniform('u_cordobaCenter'), CORDOBA_CENTER.x, CORDOBA_CENTER.y);
+  gl.uniform2f(uniform('u_from'), HALBERSTADT.x, HALBERSTADT.y);
+  gl.uniform2f(uniform('u_to'), CORDOBA_CITY.x, CORDOBA_CITY.y);
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const listeners = new AbortController();
@@ -75,22 +108,33 @@ function startBackdrop(canvas: HTMLCanvasElement): (() => void) | undefined {
   let last = 0;
   let time = 20;
   let frame = 0;
+  let journey = 0;
 
   const resize = () => {
-    const ratio = Math.min(1, MAX_SIDE_PX / Math.max(innerWidth, innerHeight)) * quality;
+    const ratio = Math.min(devicePixelRatio, 2, MAX_SIDE_PX / Math.max(innerWidth, innerHeight)) * quality;
     canvas.width = Math.max(1, Math.round(innerWidth * ratio));
     canvas.height = Math.max(1, Math.round(innerHeight * ratio));
     gl.viewport(0, 0, canvas.width, canvas.height);
   };
 
   const draw = () => {
-    const still = reducedMotion.matches;
-    const scrollable = document.documentElement.scrollHeight - innerHeight;
-    gl.uniform2f(uResolution, canvas.width, canvas.height);
+    const { width, height } = canvas;
+    const unit = Math.min(height * 1.12, width * 2);
+    // On wide screens each map sits beside the centred text: Germany right, Córdoba left.
+    const aside = Math.min(0.42, Math.max(0, (width / height - 1) * 0.5));
+    const eased = journey * journey * (3 - 2 * journey);
+    const driftX = (pointer.x - 0.5) * 0.03;
+    const driftY = (pointer.y - 0.5) * 0.03;
+    gl.uniform2f(uResolution, width, height);
     gl.uniform2f(uPointer, pointer.x, pointer.y);
     gl.uniform1f(uTime, time);
-    gl.uniform1f(uOffset, still ? 0 : (scrollY / Math.min(innerWidth, innerHeight)) * 0.35);
-    gl.uniform1f(uProgress, still || scrollable <= 0 ? 0.5 : Math.min(1, Math.max(0, scrollY / scrollable)));
+    gl.uniform1f(uUnit, unit);
+    gl.uniform1f(uRoute, 0.06 + 0.94 * eased);
+    gl.uniform2f(
+      uCamera,
+      CORDOBA_CENTER.x * eased + aside * (2 * eased - 1) + driftX,
+      CORDOBA_CENTER.y * eased + driftY,
+    );
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 
@@ -111,6 +155,9 @@ function startBackdrop(canvas: HTMLCanvasElement): (() => void) | undefined {
     time += Math.min(elapsed, 100) / 1000;
     pointer.x += (target.x - pointer.x) * 0.06;
     pointer.y += (target.y - pointer.y) * 0.06;
+    const scrollable = document.documentElement.scrollHeight - innerHeight;
+    const scrolled = scrollable > 0 ? Math.min(1, Math.max(0, scrollY / scrollable)) : 0;
+    journey += (scrolled - journey) * 0.09;
     draw();
   };
 
@@ -165,4 +212,25 @@ function createProgram(gl: WebGLRenderingContext): WebGLProgram | null {
   }
   gl.linkProgram(program);
   return gl.getProgramParameter(program, gl.LINK_STATUS) ? program : null;
+}
+
+function uploadMap(gl: WebGLRenderingContext, unit: number, map: AtlasMap): boolean {
+  const image = paintAtlas(map, TEXTURE_PX);
+  if (!image) {
+    return false;
+  }
+  gl.activeTexture(gl.TEXTURE0 + unit);
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  return true;
+}
+
+function cityAt(map: AtlasMap, name: string, center: { x: number; y: number }): { x: number; y: number } {
+  const [x, y] = map.cities.find((city) => city[2] === name) ?? [2048, 2048];
+  return { x: center.x + x / 4096 - 0.5, y: center.y + 0.5 - y / 4096 };
 }

@@ -27,12 +27,6 @@ const FEATURED_COUNT = 8;
   template: `
     <!-- HERO -->
     <section class="relative flex min-h-[100svh] items-center justify-center overflow-hidden bg-brand-veil text-on-brand">
-      <img
-        src="assets/brand/halberstadt-mark.svg"
-        alt=""
-        aria-hidden="true"
-        class="pointer-events-none absolute -right-24 -top-24 h-[70vh] w-auto opacity-[0.07] sm:h-[90vh]"
-      />
       <div class="relative z-10 mx-auto flex max-w-3xl animate-fade-in-up flex-col items-center px-[var(--spacing-inline-lg)] text-center">
         <p class="text-body-sm uppercase tracking-[0.3em] text-accent-gold">
           Precisión alemana &middot; Pasión argentina

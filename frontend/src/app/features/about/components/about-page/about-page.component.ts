@@ -18,12 +18,6 @@ import { SealComponent } from '../../../../shared/ui/seal/seal.component';
   template: `
     <!-- HERO -->
     <section class="relative flex min-h-[60svh] items-center justify-center overflow-hidden bg-brand-veil text-on-brand">
-      <img
-        src="assets/brand/halberstadt-mark.svg"
-        alt=""
-        aria-hidden="true"
-        class="pointer-events-none absolute -left-16 -bottom-24 h-[70vh] w-auto opacity-[0.06] sm:h-[85vh]"
-      />
       <div class="relative z-10 mx-auto flex max-w-3xl animate-fade-in-up flex-col items-center px-[var(--spacing-inline-lg)] text-center">
         <p class="text-body-sm uppercase tracking-[0.3em] text-accent-gold">Sobre nosotros</p>
         <h1 class="mt-[var(--spacing-stack-sm)] text-display text-on-brand">HALBERSTADT</h1>
