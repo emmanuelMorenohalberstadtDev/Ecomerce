@@ -27,6 +27,8 @@ uniform vec2 u_to;
 uniform float u_unit;
 uniform float u_time;
 uniform float u_route;
+/** Engraving strength: 1 on wide screens, lower on phones where text sits on top of the map. */
+uniform float u_ink;
 
 const vec3 GOLD = vec3(0.70, 0.51, 0.24);
 
@@ -105,7 +107,7 @@ void main() {
 
   ink = max(ink, map.r * (0.62 + 0.38 * light));
   ink = max(ink, compass(p - u_cordobaCenter * 0.5 - vec2(0.36, -0.22), 0.17) * 0.7);
-  c = mix(c, GOLD, ink * 0.85);
+  c = mix(c, GOLD, ink * 0.85 * u_ink);
 
   float shimmer = 0.55 + 0.45 * sin(dot(p, vec2(34.0, 58.0)) + fbm(p * 9.0) * 5.0 - u_time * 1.3);
   c = mix(c, mix(vec3(0.42, 0.57, 0.58), vec3(0.62, 0.76, 0.76), shimmer), map.g * 0.85);

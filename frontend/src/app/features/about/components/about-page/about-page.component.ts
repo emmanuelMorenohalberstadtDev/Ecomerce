@@ -95,9 +95,9 @@ import { SealComponent } from '../../../../shared/ui/seal/seal.component';
 
     <!-- PILARES -->
     <section class="px-[var(--spacing-inline-lg)] py-[var(--spacing-stack-2xl)]">
-      <div class="mx-auto grid max-w-5xl grid-cols-2 gap-[var(--spacing-stack-md)] md:grid-cols-4">
+      <div class="mx-auto grid max-w-5xl grid-cols-2 gap-[var(--spacing-stack-sm)] sm:gap-[var(--spacing-stack-md)] md:grid-cols-4">
         @for (pillar of pillars; track pillar.label) {
-          <div class="border border-outline bg-surface p-[var(--spacing-stack-lg)] text-center">
+          <div class="min-w-0 border border-outline bg-surface p-[var(--spacing-stack-sm)] text-center sm:p-[var(--spacing-stack-lg)]">
             <app-brand-icon [name]="pillar.icon" [size]="32" class="mx-auto text-accent-gold" />
             <p class="mt-[var(--spacing-inline-sm)] text-body-sm uppercase tracking-[0.1em] text-on-surface">
               {{ pillar.label }}

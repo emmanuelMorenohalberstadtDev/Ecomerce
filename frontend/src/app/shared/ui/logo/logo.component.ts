@@ -9,7 +9,9 @@ interface SizeClasses {
 const SIZES: Record<'sm' | 'md' | 'lg', SizeClasses> = {
   lg: { mark: 'h-16 w-auto', text: 'text-display' },
   md: { mark: 'h-11 w-auto', text: 'text-h2' },
-  sm: { mark: 'h-8 w-auto', text: 'text-h3' },
+  // Under 360px (small Android phones) the header wordmark steps down so it still fits beside
+  // Cart/Account; every other width keeps the full h3 size.
+  sm: { mark: 'h-8 w-auto', text: 'text-h3 max-[359px]:text-base max-[359px]:!tracking-[0.08em]' },
 };
 
 /**

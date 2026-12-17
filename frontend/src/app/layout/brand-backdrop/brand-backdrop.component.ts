@@ -14,6 +14,8 @@ import { BACKDROP_FRAGMENT_SHADER, BACKDROP_VERTEX_SHADER } from './brand-backdr
 
 const FRAME_MS = 1000 / 30;
 const MAX_SIDE_PX = 2560;
+/** Phones/tablets: a soft decorative layer doesn't need retina pixels, and the GPU/battery do. */
+const TOUCH_MAX_RATIO = 1.25;
 const TEXTURE_PX = 2048;
 
 /** World layout: Germany is centred on the origin and each map is 1 x 1; y points up. */
@@ -36,7 +38,7 @@ const CORDOBA_CITY = cityAt(CORDOBA, 'Córdoba', CORDOBA_CENTER);
     <canvas
       #canvas
       aria-hidden="true"
-      class="pointer-events-none fixed inset-0 -z-10 h-full w-full opacity-0 transition-opacity duration-1000"
+      class="pointer-events-none fixed left-0 top-0 -z-10 h-screen h-lvh w-full opacity-0 transition-opacity duration-1000"
     ></canvas>
   `,
 })
@@ -93,6 +95,7 @@ function startBackdrop(canvas: HTMLCanvasElement): (() => void) | undefined {
   const uCamera = uniform('u_camera');
   const uUnit = uniform('u_unit');
   const uRoute = uniform('u_route');
+  const uInk = uniform('u_ink');
   gl.uniform1i(uniform('u_germany'), 0);
   gl.uniform1i(uniform('u_cordoba'), 1);
   gl.uniform2f(uniform('u_cordobaCenter'), CORDOBA_CENTER.x, CORDOBA_CENTER.y);
@@ -100,6 +103,7 @@ function startBackdrop(canvas: HTMLCanvasElement): (() => void) | undefined {
   gl.uniform2f(uniform('u_to'), CORDOBA_CITY.x, CORDOBA_CITY.y);
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const coarsePointer = matchMedia('(pointer: coarse)');
   const listeners = new AbortController();
   const target = { x: 0.7, y: 0.75 };
   const pointer = { ...target };
@@ -110,18 +114,35 @@ function startBackdrop(canvas: HTMLCanvasElement): (() => void) | undefined {
   let frame = 0;
   let journey = 0;
 
+  // The canvas is sized to the *large* viewport (100lvh), so the mobile URL bar showing/hiding
+  // doesn't change its box. Resizing only when the box really changes avoids reallocating the
+  // drawing buffer (a visible flash) and re-zooming the map on every scroll direction change.
   const resize = () => {
-    const ratio = Math.min(devicePixelRatio, 2, MAX_SIDE_PX / Math.max(innerWidth, innerHeight)) * quality;
-    canvas.width = Math.max(1, Math.round(innerWidth * ratio));
-    canvas.height = Math.max(1, Math.round(innerHeight * ratio));
-    gl.viewport(0, 0, canvas.width, canvas.height);
+    const cssWidth = canvas.clientWidth || innerWidth;
+    const cssHeight = canvas.clientHeight || innerHeight;
+    const maxRatio = coarsePointer.matches ? TOUCH_MAX_RATIO : 2;
+    const ratio = Math.min(devicePixelRatio, maxRatio, MAX_SIDE_PX / Math.max(cssWidth, cssHeight)) * quality;
+    const width = Math.max(1, Math.round(cssWidth * ratio));
+    const height = Math.max(1, Math.round(cssHeight * ratio));
+    if (width === canvas.width && height === canvas.height) {
+      return false;
+    }
+    canvas.width = width;
+    canvas.height = height;
+    gl.viewport(0, 0, width, height);
+    return true;
   };
 
   const draw = () => {
     const { width, height } = canvas;
-    const unit = Math.min(height * 1.12, width * 2);
+    // Landscape: the map is sized by height and sits beside the centred text. Portrait (phones):
+    // it's sized by width so the whole country fits the screen instead of a 2x-wide crop.
+    const portrait = height > width;
+    const unit = portrait ? width * 1.08 : Math.min(height * 1.12, width * 2);
     // On wide screens each map sits beside the centred text: Germany right, Córdoba left.
     const aside = Math.min(0.42, Math.max(0, (width / height - 1) * 0.5));
+    // On phones the text sits on top of the map, so the engraving is drawn lighter.
+    gl.uniform1f(uInk, portrait ? 0.7 : 1);
     const eased = journey * journey * (3 - 2 * journey);
     const driftX = (pointer.x - 0.5) * 0.03;
     const driftY = (pointer.y - 0.5) * 0.03;
@@ -172,8 +193,17 @@ function startBackdrop(canvas: HTMLCanvasElement): (() => void) | undefined {
   };
 
   const options = { signal: listeners.signal, passive: true };
-  addEventListener('resize', () => { resize(); draw(); }, options);
+  addEventListener('resize', () => {
+    if (resize()) {
+      draw();
+    }
+  }, options);
+  // The lamp follows a mouse only: on touch, pointermove fires while scrolling and the light
+  // would jump to wherever the finger lands.
   addEventListener('pointermove', (event) => {
+    if (event.pointerType !== 'mouse') {
+      return;
+    }
     target.x = event.clientX / innerWidth;
     target.y = 1 - event.clientY / innerHeight;
   }, options);
