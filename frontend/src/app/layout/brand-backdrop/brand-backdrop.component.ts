@@ -113,6 +113,8 @@ function startBackdrop(canvas: HTMLCanvasElement): (() => void) | undefined {
   let time = 20;
   let frame = 0;
   let journey = 0;
+  /** Dark bottom block height on screen (CSS px, capped); the map recentres in the space above it. */
+  let footerCover = 0;
 
   // The canvas is sized to the *large* viewport (100lvh), so the mobile URL bar showing/hiding
   // doesn't change its box. Resizing only when the box really changes avoids reallocating the
@@ -146,6 +148,8 @@ function startBackdrop(canvas: HTMLCanvasElement): (() => void) | undefined {
     const eased = journey * journey * (3 - 2 * journey);
     const driftX = (pointer.x - 0.5) * 0.03;
     const driftY = (pointer.y - 0.5) * 0.03;
+    // Keep Córdoba centred in the strip still visible above the black footer.
+    const lift = (footerCover * (height / (canvas.clientHeight || innerHeight))) / 2 / unit;
     gl.uniform2f(uResolution, width, height);
     gl.uniform2f(uPointer, pointer.x, pointer.y);
     gl.uniform1f(uTime, time);
@@ -154,7 +158,7 @@ function startBackdrop(canvas: HTMLCanvasElement): (() => void) | undefined {
     gl.uniform2f(
       uCamera,
       CORDOBA_CENTER.x * eased + aside * (2 * eased - 1) + driftX,
-      CORDOBA_CENTER.y * eased + driftY,
+      CORDOBA_CENTER.y * eased + driftY - lift * eased,
     );
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
@@ -176,8 +180,16 @@ function startBackdrop(canvas: HTMLCanvasElement): (() => void) | undefined {
     time += Math.min(elapsed, 100) / 1000;
     pointer.x += (target.x - pointer.x) * 0.06;
     pointer.y += (target.y - pointer.y) * 0.06;
-    const scrollable = document.documentElement.scrollHeight - innerHeight;
-    const scrolled = scrollable > 0 ? Math.min(1, Math.max(0, scrollY / scrollable)) : 0;
+    // The flight must land in Córdoba *before* the dark bottom of the page (a section marked
+    // data-backdrop-landing, else the footer) rises over the map: it ends when that block is still
+    // ~40% of a screen below the fold, so Córdoba is in full view for a stretch of scrolling.
+    const cover = document.querySelector('[data-backdrop-landing]') ?? document.querySelector('app-footer footer');
+    const coverTop = cover ? cover.getBoundingClientRect().top : Infinity;
+    footerCover = Math.min(innerHeight * 0.6, Math.max(0, innerHeight - coverTop));
+    const landing = cover
+      ? coverTop + scrollY - innerHeight * 1.4
+      : document.documentElement.scrollHeight - innerHeight;
+    const scrolled = landing > 0 ? Math.min(1, Math.max(0, scrollY / landing)) : 0;
     journey += (scrolled - journey) * 0.09;
     draw();
   };

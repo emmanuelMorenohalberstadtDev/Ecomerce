@@ -119,7 +119,8 @@ const FEATURED_COUNT = 8;
     }
 
     <!-- CIERRE -->
-    <section class="bg-brand-veil py-[var(--spacing-stack-xl)] text-center text-on-brand">
+    <!-- data-backdrop-landing: the backdrop's flight must reach Córdoba before this dark band. -->
+    <section data-backdrop-landing class="bg-brand-veil py-[var(--spacing-stack-xl)] text-center text-on-brand">
       <p class="text-h3 uppercase tracking-[0.1em]">Raíces que construyen estilo</p>
       <a
         routerLink="/catalog"
