@@ -37,8 +37,9 @@ import { CartBadgeComponent } from './cart-badge/cart-badge.component';
       [class.bg-brand]="isSolid()"
       [class.bg-transparent]="!isSolid()"
     >
-      <div class="mx-auto flex max-w-7xl items-center justify-between gap-[var(--spacing-inline-md)] px-[var(--spacing-inline-lg)] py-[var(--spacing-stack-sm)] text-on-brand">
-        <app-logo size="sm" />
+      <div class="mx-auto flex max-w-7xl items-center justify-between gap-[var(--spacing-inline-sm)] px-[var(--spacing-inline-md)] py-[var(--spacing-stack-sm)] text-on-brand sm:gap-[var(--spacing-inline-md)] sm:px-[var(--spacing-inline-lg)]">
+        <!-- shrink-0: the wordmark never gets squeezed under the right-hand links on narrow phones -->
+        <app-logo size="sm" class="shrink-0" />
 
         <nav aria-label="Main" class="hidden items-center gap-[var(--spacing-inline-lg)] lg:flex">
           <a
@@ -58,7 +59,7 @@ import { CartBadgeComponent } from './cart-badge/cart-badge.component';
           }
         </nav>
 
-        <div class="flex items-center gap-[var(--spacing-inline-md)]">
+        <div class="flex items-center gap-[var(--spacing-inline-sm)] sm:gap-[var(--spacing-inline-md)]">
           <a
             routerLink="/catalog"
             aria-label="Search products"
@@ -97,9 +98,15 @@ import { CartBadgeComponent } from './cart-badge/cart-badge.component';
             <a
               routerLink="/auth/login"
               data-testid="header-login-link"
-              class="text-body-sm uppercase tracking-[0.1em] text-on-brand/90 transition-colors duration-[var(--duration-fast)] hover:text-accent-gold"
+              aria-label="Account"
+              class="inline-flex items-center text-body-sm uppercase tracking-[0.1em] text-on-brand/90 transition-colors duration-[var(--duration-fast)] hover:text-accent-gold"
             >
-              Account
+              <!-- Under 360px there's no room for the word next to the wordmark + Cart: icon only. -->
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="h-5 w-5 min-[360px]:hidden">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" />
+              </svg>
+              <span aria-hidden="true" class="max-[359px]:hidden">Account</span>
             </a>
           }
         </div>

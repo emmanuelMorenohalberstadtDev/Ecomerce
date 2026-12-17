@@ -22,6 +22,11 @@ import type { Product } from '../../models/product.model';
  * CSS scroll-snap does the actual scrolling — the prev/next buttons are a convenience over native
  * scroll (`scrollBy`), never a replacement for it: trackpad/touch swipe and keyboard arrow-scroll
  * on the focused `role="region"` track work regardless of whether JS has run.
+ *
+ * The track is `relative` on purpose: `overflow-x-auto` only clips absolutely-positioned
+ * descendants whose containing block is inside it. Without it, every card's `.sr-only` price
+ * label resolves against the initial containing block, escapes the scroller, and widens the whole
+ * document — mobile browsers then zoom the page out instead of fitting it to the screen.
  */
 @Component({
   selector: 'app-featured-carousel',
@@ -62,7 +67,7 @@ import type { Product } from '../../models/product.model';
         aria-label="Featured products, scrollable"
         tabindex="0"
         data-testid="featured-carousel-track"
-        class="mt-[var(--spacing-stack-sm)] flex snap-x snap-mandatory gap-[var(--spacing-inline-md)] overflow-x-auto scroll-smooth pb-[var(--spacing-inline-xs)] pt-[var(--spacing-inline-xs)] [scrollbar-width:none] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] [&::-webkit-scrollbar]:hidden"
+        class="relative mt-[var(--spacing-stack-sm)] flex snap-x snap-mandatory gap-[var(--spacing-inline-md)] overflow-x-auto scroll-smooth pb-[var(--spacing-inline-xs)] pt-[var(--spacing-inline-xs)] [scrollbar-width:none] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] [&::-webkit-scrollbar]:hidden"
         (scroll)="onScroll()"
       >
         @for (product of products(); track product.id; let i = $index) {
